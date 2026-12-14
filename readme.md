@@ -40,7 +40,13 @@ Fixes and ideas are welcome. Fork the repo, make your change and open a pull req
 The rules are in the pull request template, but the main one is: **never commit files from the Master set**
 (no STL, 3MF or PDF). Only names, sizes and short descriptions.
 
-Before opening a pull request, run the site locally (below). If you have Playwright, also run
+Before opening a pull request, run the site locally (below) and the planner unit tests, which need only Node:
+
+```bash
+node --test "test/*.test.js"
+```
+
+If you have Playwright, also run
 `node tools/check_site.mjs`, a headless test that clicks through every view and must print `NO ERRORS`.
 
 ## Running it locally

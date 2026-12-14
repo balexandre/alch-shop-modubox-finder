@@ -11,11 +11,23 @@ const PRINTERS = [
   { group: 'Bambu Lab', name: 'A1', x: 256, y: 256, bambu: 'A1' },
   { group: 'Bambu Lab', name: 'P1P', x: 256, y: 256, bambu: 'P1P' },
   { group: 'Bambu Lab', name: 'P1S', x: 256, y: 256, bambu: 'P1S' },
+  // P2S: 256 x 256 x 256 mm (bambulab.com/en/p2s/specs).
+  { group: 'Bambu Lab', name: 'P2S', x: 256, y: 256 },
   { group: 'Bambu Lab', name: 'X1 Carbon / X1E', x: 256, y: 256, bambu: 'X1C' },
+  // X2D: 256 x 256 with the main nozzle, 235.5 x 256 with the auxiliary nozzle or both (Bambu buying guide, X2D FAQ).
+  { group: 'Bambu Lab', name: 'X2D, main nozzle', x: 256, y: 256 },
+  { group: 'Bambu Lab', name: 'X2D, both nozzles', x: 235.5, y: 256 },
   // H2D: 325 x 320 with one nozzle, 300 x 320 with both. The 350 mm "total" can't be used by a single nozzle.
   { group: 'Bambu Lab', name: 'H2D, single nozzle', x: 325, y: 320, bambu: 'H2D' },
   { group: 'Bambu Lab', name: 'H2D, both nozzles', x: 300, y: 320, bambu: 'H2D' },
+  // H2C: 325 x 320 left nozzle, 300 x 320 shared by both (wiki.bambulab.com/en/h2/manual/max-printable-area).
+  { group: 'Bambu Lab', name: 'H2C, single nozzle', x: 325, y: 320, bambu: 'H2C' },
+  { group: 'Bambu Lab', name: 'H2C, both nozzles', x: 300, y: 320, bambu: 'H2C' },
   { group: 'Bambu Lab', name: 'H2S', x: 340, y: 320, bambu: 'H2S' },
+  // P3C and H3C (tool changers): build volume from Bambu's buying guide (bambulab.com/en/support/buying-guide).
+  // No `bambu` key yet: the Master set (2026-05-26) has no ready-made 3MF projects for them.
+  { group: 'Bambu Lab', name: 'P3C', x: 256, y: 256 },
+  { group: 'Bambu Lab', name: 'H3C', x: 330, y: 320 },
   { group: 'Prusa', name: 'MINI+', x: 180, y: 180 },
   { group: 'Prusa', name: 'MK4 / MK4S', x: 250, y: 210 },
   { group: 'Prusa', name: 'CORE One', x: 250, y: 220 },

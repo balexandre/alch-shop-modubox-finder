@@ -11,8 +11,10 @@ where it is* inside the Master set download. Live: https://balexandre.github.io/
   each PDF that says what *kind* of information it has (never its cut lists, dimensions or steps).
 - **Don't assume hardware facts.** Printer bed sizes and similar specs must come from published specs; note
   the source in a comment. (The H2D preset was once wrong for this reason.)
-- **Workflow:** personal repo. Commit directly to `master` (no PRs), and push. Pages deploys from `master`, root.
-  Only commit after `node tools/check_site.mjs` prints `NO ERRORS`.
+- **Workflow:** work on a branch and open a pull request into `master`; don't push to `master` directly. Pages deploys from
+  `master`, root, so a change goes live when its PR is merged. Each PR that users will notice bumps `SITE_VERSION` in `index.html`
+  (semver) and adds a matching `CHANGELOG.md` heading. Tests are run locally (no CI).
+  Only commit after `node --test "test/*.test.js"` passes and `node tools/check_site.mjs` prints `NO ERRORS`.
 
 ## Layout
 - `index.html`: the whole site (Tailwind CDN, Alpine.js 3.14, three.js r128) and its main script.
@@ -31,6 +33,9 @@ where it is* inside the Master set download. Live: https://balexandre.github.io/
 - `tools/naming_issues.mjs`: measures the files flagged with `a.warn` and writes the naming-issues list with proposed names.
   It edits the name without its extension (the size pattern can't match before ".STL").
 - `tools/render_thumbs.mjs`: dependency-free STL renderer for the style pictures (`PICKS` map = representative files).
+- `test/planner.test.js`: unit tests for `js/planner.js` (built-in `node:test`, no dependencies). Hand-worked plans plus
+  invariants over ~7,000 drawer/preset combinations: tiles cover every cell once and fit the bed, nothing overlaps,
+  the file list adds up. Also checks that every preset's `bambu` code is in `build_index.py`'s `PRINTERS`.
 - `tools/check_site.mjs`: headless Chromium smoke test (Playwright). Clicks through every tab and the planner, and
   reports console/page errors. The file header explains running it on WSL without sudo.
 - `.github/`: PR template (first rule: no Master set files) and issue forms (bug, wrong file info / naming issue, idea).
@@ -56,7 +61,9 @@ where it is* inside the Master set download. Live: https://balexandre.github.io/
 
 ## URL routing
 `#<view>[&f=<file>][&q=<search>][&d=<folder>]`, built by `routeHash()` and read by `applyRoute()`. Tab changes
-`pushState`; selection, search and folder changes `replaceState`. The `ROUTING` flag stops watchers from writing back
+`pushState`; selection, search, folder and plan changes `replaceState`. On `#plan` the inputs are added by `planParams()` /
+`applyPlanParams()`: `w`, `dp` (depth, since `d` is the folder), `h`, `c`, `t`, `ex`, `ey`, `fc`, `p` (printer key), and `bx`/`by` for a
+custom printer, which opening the link adds to "My printers". The `ROUTING` flag stops watchers from writing back
 while a URL is being applied. Old `#f=` / `#q=` links infer the view. A route without `f` clears the selection. Switching
 to Browse with a file selected opens its folder.
 
@@ -86,7 +93,7 @@ to Browse with a file selected opens its folder.
 5. Add new PDFs to `data/docs.json` (title and short description only). Version-key any new guide warnings.
 6. Update `data/guides.json` for new or renamed folders and the parsing rules in `build_index.py` for new names.
    Re-run `tools/render_thumbs.mjs` if a style's geometry changed.
-7. Add a section to `CHANGELOG.md` (index changes + site changes).
+7. Add a section to `CHANGELOG.md` (index changes + site changes) and bump `SITE_VERSION` in `index.html` to match its heading.
 8. `python3 -m http.server 8765`, then `node tools/check_site.mjs`: it must print `NO ERRORS`. Look at the screenshots.
 
 ## Alpine gotchas (learned the hard way)
