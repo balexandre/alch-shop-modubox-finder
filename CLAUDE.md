@@ -56,7 +56,9 @@ where it is* inside the Master set download. Live: https://balexandre.github.io/
 
 ## URL routing
 `#<view>[&f=<file>][&q=<search>][&d=<folder>]`, built by `routeHash()` and read by `applyRoute()`. Tab changes
-`pushState`; selection, search and folder changes `replaceState`. The `ROUTING` flag stops watchers from writing back
+`pushState`; selection, search, folder and plan changes `replaceState`. On `#plan` the inputs are added by `planParams()` /
+`applyPlanParams()`: `w`, `dp` (depth, since `d` is the folder), `h`, `c`, `t`, `ex`, `ey`, `fc`, `p` (printer key), and `bx`/`by` for a
+custom printer, which opening the link adds to "My printers". The `ROUTING` flag stops watchers from writing back
 while a URL is being applied. Old `#f=` / `#q=` links infer the view. A route without `f` clears the selection. Switching
 to Browse with a file selected opens its folder.
 

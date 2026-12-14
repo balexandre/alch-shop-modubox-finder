@@ -6,6 +6,8 @@ The full per-file diff is in `changes/<version>.md`.
 ## Unreleased (site only)
 
 - Printer presets: added the Bambu Lab **P3C** (256 × 256 mm) and **H3C** (330 × 320 mm), from Bambu's buying guide. The index builder also recognises `P3C` and `H3C` in file names, ready for when the Master set ships print projects for them.
+- Printer presets: added the **P2S** (256 × 256 mm), **X2D** ("main nozzle" 256 × 256 mm and "both nozzles" 235.5 × 256 mm) and **H2C** ("single nozzle" 325 × 320 mm and "both nozzles" 300 × 320 mm), from Bambu's spec pages, buying guide and wiki.
+- Plan a drawer links are shareable: the URL carries the drawer size, clearances, edge placement, corner fill and printer (`#plan&w=560&dp=470&p=Bambu Lab|H3C`). A custom printer travels with its bed size and is added to the other person's "My printers". A **Share link** button sits next to Download CSV.
 
 ## 2026-05-26 · May 26th release (first index)
 

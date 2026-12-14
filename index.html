@@ -384,6 +384,7 @@
             <div class="flex gap-2">
               <button @click="copy(planListText(), 'plan')" class="text-xs px-2.5 py-1 rounded-md border border-stone-300 dark:border-stone-700 hover:border-amber-500" x-text="copied === 'plan' ? 'Copied ✓' : 'Copy list'"></button>
               <button @click="downloadPlanCsv()" class="text-xs px-2.5 py-1 rounded-md border border-stone-300 dark:border-stone-700 hover:border-amber-500">Download CSV</button>
+              <button @click="copy(location.href, 'planlink')" class="text-xs px-2.5 py-1 rounded-md border border-stone-300 dark:border-stone-700 hover:border-amber-500" x-text="copied === 'planlink' ? 'Copied ✓' : 'Share link'"></button>
             </div>
           </div>
           <table class="w-full mt-3 text-xs">
@@ -603,11 +604,12 @@ function app() {
         if (!ROUTING && t === 'browse' && this.selected) this.goFolder(this.selected.folder);   // Browse opens where the selected file is
         this.updateUrl(true);
       });
-      for (const k of ['q', 'folder', 'selected']) this.$watch(k, () => this.updateUrl(false));
+      for (const k of ['q', 'folder', 'selected', 'plan']) this.$watch(k, () => this.updateUrl(false));
       addEventListener('popstate', () => this.applyRoute(location.hash));
     },
 
     // ---- URL routing: #<view>[&f=<file>][&q=<search>][&d=<folder>] ----
+    // Plan a drawer adds its inputs: w, dp, h, c, t, ex, ey, fc, p (printer key), and bx/by for a custom printer.
     // Older links (#f=... / #q=...) still work: the view is inferred.
     clearSelection() {
       this.selected = null;
@@ -617,8 +619,32 @@ function app() {
       const parts = [this.tab];
       if (this.tab === 'search' && this.q) parts.push('q=' + encodeURIComponent(this.q));
       if (this.tab === 'browse' && this.folder && !(this.selected && this.selected.folder === this.folder)) parts.push('d=' + encodeURIComponent(this.folder));
+      if (this.tab === 'plan') parts.push(...this.planParams());
       if (this.selected && this.tab !== 'plan' && this.tab !== 'changes') parts.push('f=' + encodeURIComponent(this.selected.folder + '/' + this.selected.name));
       return '#' + parts.join('&');
+    },
+    planParams() {
+      const P = this.plan, out = [], put = (k, v) => out.push(k + '=' + encodeURIComponent(v));
+      if (P.W) put('w', P.W); if (P.D) put('dp', P.D); if (P.H) put('h', P.H);
+      if (P.clear !== 1) put('c', P.clear); if (P.topClear !== 2) put('t', P.topClear);
+      if (P.edgeX !== 'split') put('ex', P.edgeX); if (P.edgeY !== 'split') put('ey', P.edgeY);
+      if (!P.fillCorners) put('fc', 0);
+      put('p', P.printer);
+      const b = this.bed(); if (b && b.group === 'My printers') { put('bx', b.x); put('by', b.y); }   // so the link works in other browsers
+      return out;
+    },
+    applyPlanParams(h) {
+      const num = k => { const v = parseFloat(h.get(k)); return v >= 0 ? v : undefined; };
+      const next = { W: num('w') ?? '', D: num('dp') ?? '', H: num('h') ?? '', clear: num('c') ?? 1, topClear: num('t') ?? 2,
+        edgeX: ['left', 'right'].includes(h.get('ex')) ? h.get('ex') : 'split',
+        edgeY: ['back', 'front'].includes(h.get('ey')) ? h.get('ey') : 'split', fillCorners: h.get('fc') !== '0' };
+      const key = h.get('p') || '';
+      if (key.startsWith('My printers|') && !this.allPrinters().some(p => p.key === key) && num('bx') >= 55 && num('by') >= 55) {
+        this.customPrinters = [...this.customPrinters, { name: key.slice(12), x: num('bx'), y: num('by') }];   // shared custom printer
+        try { localStorage.setItem('printers', JSON.stringify(this.customPrinters)); } catch {}
+      }
+      if (this.allPrinters().some(p => p.key === key)) next.printer = key;
+      Object.assign(this.plan, next);
     },
     updateUrl(push) {
       if (ROUTING) return;
@@ -637,6 +663,7 @@ function app() {
         if (it) { if (!view || view === 'browse') this.goFolder(it.folder); this.select(it); view ??= 'browse'; }
         else this.clearSelection();
         if (h.has('q')) { this.q = h.get('q') || ''; view ??= 'search'; }
+        if (view === 'plan' && ['w', 'dp', 'p'].some(k => h.has(k))) this.applyPlanParams(h);
         this.tab = view || 'find';
       } finally { this.$nextTick(() => { ROUTING = false; }); }
     },
