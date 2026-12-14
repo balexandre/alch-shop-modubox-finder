@@ -508,7 +508,8 @@
       Get them at <a class="underline" href="https://www.alch.shop/" target="_blank" rel="noopener" @click="love($event)">alch.shop</a>.</p>
     <p>Want to help? This site is open source: fork
       <a class="underline" href="https://github.com/balexandre/alch-shop-modubox-finder" target="_blank" rel="noopener">the GitHub repo</a> and send a pull request, or
-      <a class="underline" href="https://github.com/balexandre/alch-shop-modubox-finder/issues/new/choose" target="_blank" rel="noopener">open an issue</a>.</p>
+      <a class="underline" href="https://github.com/balexandre/alch-shop-modubox-finder/issues/new/choose" target="_blank" rel="noopener">open an issue</a>.
+      <a class="underline" :href="REPO + 'CHANGELOG.md'" target="_blank" rel="noopener" x-text="'v' + SITE_VERSION"></a></p>
   </div>
 </footer>
 
@@ -517,6 +518,7 @@ const GRID = 55;
 const heightMm = h => 21 + 18 * (h - 1);
 const BOX = '01_Boxes and grids/ModuBOXES/';
 const REPO = 'https://github.com/balexandre/alch-shop-modubox-finder/blob/master/';
+const SITE_VERSION = '1.1.0';   // bump with each site release; matches the CHANGELOG.md heading
 const EMPTY_ITEM = Object.freeze({ name: '', folder: '', kind: '', size: 0, a: {} });
 const EMPTY_DOC = { title: '', description: '', pages: 0, tags: [] };
 const EMPTY_GUIDE = { title: '', summary: '', steps: [], draft: false };
