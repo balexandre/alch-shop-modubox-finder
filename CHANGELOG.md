@@ -3,6 +3,10 @@
 Each entry covers one Master set release (index changes) and any site changes made with it.
 The full per-file diff is in `changes/<version>.md`.
 
+## Unreleased (site only)
+
+- Printer presets: added the Bambu Lab **P3C** (256 × 256 mm) and **H3C** (330 × 320 mm), from Bambu's buying guide. The index builder also recognises `P3C` and `H3C` in file names, ready for when the Master set ships print projects for them.
+
 ## 2026-05-26 · May 26th release (first index)
 
 **Master set contents:** 7,303 files in 136 folders (7,206 STL, 81 3MF, 15 PDF, 1 PNG).

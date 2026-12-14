@@ -16,6 +16,10 @@ const PRINTERS = [
   { group: 'Bambu Lab', name: 'H2D, single nozzle', x: 325, y: 320, bambu: 'H2D' },
   { group: 'Bambu Lab', name: 'H2D, both nozzles', x: 300, y: 320, bambu: 'H2D' },
   { group: 'Bambu Lab', name: 'H2S', x: 340, y: 320, bambu: 'H2S' },
+  // P3C and H3C (tool changers): build volume from Bambu's buying guide (bambulab.com/en/support/buying-guide).
+  // No `bambu` key yet: the Master set (2026-05-26) has no ready-made 3MF projects for them.
+  { group: 'Bambu Lab', name: 'P3C', x: 256, y: 256 },
+  { group: 'Bambu Lab', name: 'H3C', x: 330, y: 320 },
   { group: 'Prusa', name: 'MINI+', x: 180, y: 180 },
   { group: 'Prusa', name: 'MK4 / MK4S', x: 250, y: 210 },
   { group: 'Prusa', name: 'CORE One', x: 250, y: 220 },

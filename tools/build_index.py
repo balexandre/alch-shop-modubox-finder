@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 GRID_MM = 55          # one grid unit, measured from ModuBOX_1H21_1x1.STL (54.8 mm + clearance)
 IGNORE = {".DS_Store", "Thumbs.db", "desktop.ini"}
-PRINTERS = ["A1", "Mini", "H2D", "H2S", "H2C", "X1C", "P1P", "P1S"]
+PRINTERS = ["A1", "Mini", "H2D", "H2S", "H2C", "H3C", "X1C", "P1P", "P1S", "P3C"]
 
 RE_SIZE = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)(?![\d.])", re.I)
 RE_HEIGHT = re.compile(r"(?<![A-Za-z\d])([1-6])H(?:[ _]?(\d{2,3})(?:mm)?)?(?![a-z])", re.I)
