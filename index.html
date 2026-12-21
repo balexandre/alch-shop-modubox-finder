@@ -58,19 +58,19 @@
       </div>
       <span class="font-semibold tracking-tight">ModuBOX Finder</span>
     </div>
-    <nav class="hidden sm:flex gap-1 ml-4 text-sm">
+    <nav class="hidden lg:flex gap-1 ml-4 text-sm">
       <template x-for="t in tabs" :key="t.id">
         <button @click="tab = t.id" class="px-3 py-1.5 rounded-md"
-          :class="tab === t.id ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900' : 'hover:bg-stone-100 dark:hover:bg-stone-800'" x-text="t.label"></button>
+          :class="tab === t.id ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900' : 'hover:bg-stone-100 dark:hover:bg-stone-800'" x-text="tabLabel(t)"></button>
       </template>
     </nav>
-    <div class="ml-auto flex items-center gap-2 text-sm">
-      <select x-model="version" @change="changeVersion()" class="rounded-md border border-stone-300 dark:border-stone-700 bg-transparent px-2 py-1">
+    <div class="ml-auto min-w-0 flex items-center gap-2 text-sm">
+      <select x-model="version" @change="changeVersion()" class="min-w-0 rounded-md border border-stone-300 dark:border-stone-700 bg-transparent px-2 py-1">
         <template x-for="v in versions" :key="v.version"><option :value="v.version" x-text="v.label"></option></template>
       </select>
       <a href="https://label.alch.shop" target="_blank" rel="noopener" class="hidden md:inline-flex px-3 py-1.5 rounded-md border border-stone-300 dark:border-stone-700 hover:border-amber-500">Label generator ↗</a>
       <a href="https://www.alch.shop/" target="_blank" rel="noopener" @click="love($event)" class="hidden md:inline-flex px-3 py-1.5 rounded-md bg-amber-500 hover:bg-amber-600 text-white font-medium">Buy the files ↗</a>
-      <button @click="cycleTheme()" class="w-9 h-9 grid place-items-center rounded-md border border-stone-300 dark:border-stone-700 hover:border-amber-500"
+      <button @click="cycleTheme()" class="shrink-0 w-9 h-9 grid place-items-center rounded-md border border-stone-300 dark:border-stone-700 hover:border-amber-500"
         :title="'Theme: ' + theme + ' (click to change)'" :aria-label="'Theme: ' + theme">
         <svg x-show="theme === 'system'" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
         <svg x-show="theme === 'light'" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -78,10 +78,10 @@
       </button>
     </div>
   </div>
-  <nav class="sm:hidden flex gap-1 px-4 pb-2 text-sm">
+  <nav class="lg:hidden grid grid-cols-3 sm:grid-cols-6 gap-1 px-4 pb-2 text-sm">
     <template x-for="t in tabs" :key="t.id">
       <button @click="tab = t.id" class="flex-1 px-3 py-1.5 rounded-md"
-        :class="tab === t.id ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900' : 'bg-stone-100 dark:bg-stone-800'" x-text="t.label"></button>
+        :class="tab === t.id ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900' : 'bg-stone-100 dark:bg-stone-800'" x-text="tabLabel(t)"></button>
     </template>
   </nav>
 </header>
@@ -115,6 +115,38 @@
     <div x-show="tab === 'find'">
       <h1 class="text-2xl font-semibold tracking-tight">Find the right box file</h1>
       <p class="text-stone-500 mt-1 text-sm">Pick a style and height, then click a footprint. The grid shows every size that exists in this release.</p>
+
+      <!-- Find by object size -->
+      <details class="object-size mt-5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4">
+        <summary class="cursor-pointer text-sm font-medium">Know the size of your object? <span class="text-stone-500 font-normal">Find the smallest box it fits in</span></summary>
+        <div class="mt-3 text-sm">
+          <div class="grid grid-cols-3 gap-2 max-w-md">
+            <template x-for="f in [['L', 'Length (mm)'], ['W', 'Width (mm)'], ['H', 'Height (mm)']]" :key="f[0]">
+              <label class="block"><span class="text-xs text-stone-500" x-text="f[1]"></span>
+                <input type="number" min="0" step="any" x-model.number="obj[f[0]]" class="mt-0.5 w-full rounded-md border border-stone-300 dark:border-stone-700 bg-transparent px-2 py-1.5"></label>
+            </template>
+          </div>
+          <label class="flex items-center gap-2 mt-2 text-xs cursor-pointer"><input type="checkbox" x-model="obj.tip" class="accent-amber-500"> It may also lie on its side</label>
+          <div aria-live="polite">
+            <p class="mt-3 text-xs text-stone-500" x-show="objMsg()" x-text="objMsg()"></p>
+            <template x-for="g in objResults()" :key="g.style">
+              <div class="mt-3">
+                <div class="text-xs text-stone-500 mb-1" x-text="g.label"></div>
+                <div class="flex flex-wrap gap-1.5">
+                  <template x-for="r in g.boxes" :key="r.w + 'x' + r.d + 'x' + r.h">
+                    <button @click="showBox(g.style, r)" class="obj-hit text-left rounded-md border px-2.5 py-1 hover:border-amber-500"
+                      :class="selected === r.item ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/30' : 'border-stone-300 dark:border-stone-700'">
+                      <span class="font-medium" x-text="r.w + ' × ' + r.d + ' · ' + r.h + 'H'"></span>
+                      <span class="block text-[11px] text-stone-500" x-text="'room for ' + r.room.map(v => Math.floor(v)).join(' × ') + ' mm'"></span>
+                    </button>
+                  </template>
+                </div>
+              </div>
+            </template>
+          </div>
+          <p class="mt-3 text-[11px] text-stone-500">The room inside is rounded down: it keeps clear of the ribs, corners and floor ridges we measured in the Master set, so your object may fit a slightly smaller box. Add a few mm if you want space for your fingers.</p>
+        </div>
+      </details>
 
       <div class="mt-5 space-y-4">
         <div>
@@ -170,6 +202,7 @@
               <span class="text-stone-500 font-normal" x-text="currentStyle().axisHint || '(width × depth, in 55 mm grid units)'"></span></div>
             <div class="text-xs text-stone-500" x-text="matrix().count + ' files'"></div>
           </div>
+          <div class="size-line sticky left-0 text-sm mb-2 h-5 whitespace-nowrap" x-text="sizeLine()"></div>
           <div class="size-grid inline-grid gap-1" @mouseover="crossCells($event)" @mouseout="crossCells()" @focusin="crossCells($event)" @focusout="crossCells()" :style="`grid-template-columns: 2.5rem repeat(${matrix().ds.length}, minmax(1.9rem,1fr))`">
             <div class="text-[10px] text-stone-400 flex items-end justify-center" x-text="currentStyle().corner || 'W\\D'"></div>
             <template x-for="d in matrix().ds" :key="'h'+d"><div :data-d="d" class="axis text-[10px] text-stone-500 text-center" x-text="d"></div></template>
@@ -348,6 +381,13 @@
         </div>
       </div>
 
+      <!-- a link replaced a plan with boxes -->
+      <div x-show="planBackup" class="plan-backup mt-4 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-4 text-sm flex flex-wrap items-center gap-2" role="status">
+        <span class="flex-1 min-w-[14rem]" x-text="'This link replaced your own drawer plan' + (planBackup ? ' (' + planBackup.plan.W + ' × ' + planBackup.plan.D + ' mm, ' + planBackup.plan.boxes.length + (planBackup.plan.boxes.length === 1 ? ' box)' : ' boxes)') : '') + '. It is kept until you choose.'"></span>
+        <button @click="restorePlan()" class="text-xs px-2.5 py-1 rounded-md border border-stone-300 dark:border-stone-700 hover:border-amber-500 bg-white dark:bg-stone-900">Restore my plan</button>
+        <button @click="setBackup(null)" class="text-xs px-2.5 py-1 rounded-md border border-stone-300 dark:border-stone-700 hover:border-amber-500 bg-white dark:bg-stone-900">Keep this one</button>
+      </div>
+
       <!-- results -->
       <div class="mt-4 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4" x-show="planResult().error">
         <p class="text-sm text-stone-500" x-text="planResult().error"></p>
@@ -395,10 +435,67 @@
           <p class="text-xs mt-2" x-show="planResult().heights?.tallest" x-text="'Tallest single box: ' + planResult().heights?.tallest + 'H. Use the Stackable style to stack boxes.'"></p>
         </div>
 
+        <!-- boxes in the drawer -->
+        <div class="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 text-sm">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <div class="font-medium"><span x-text="planResult().heights ? '5' : '4'"></span> · Boxes in the drawer <span class="text-stone-500 font-normal">(optional)</span></div>
+            <div class="text-xs text-stone-500" x-text="boxSummary()"></div>
+          </div>
+          <p class="text-xs text-stone-500 mt-0.5">Pick a style and height, then drag over the grid to place a box. Click one cell for a 1×1, or click a placed box to see its file. On a touch screen, tap two opposite corners instead (the same cell twice for a 1×1).</p>
+          <div class="flex flex-wrap items-end gap-2 mt-3 text-xs">
+            <label class="block"><span class="text-stone-500">Style</span>
+              <select x-model="boxNew.s" @change="fixBoxHeight()" class="mt-0.5 block rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 px-2 py-1.5">
+                <template x-for="s in PLACE_STYLES" :key="s[0]"><option :value="s[0]" x-text="s[1]"></option></template>
+              </select></label>
+            <div class="flex gap-1" role="group" aria-label="Box height">
+              <template x-for="h in [1,2,3,4,5,6]" :key="h">
+                <button @click="boxNew.h = h" :disabled="!boxHeights().includes(h)" :aria-pressed="boxNew.h === h" class="box-h w-9 py-1.5 rounded-md border disabled:opacity-30"
+                  :class="boxNew.h === h ? 'bg-stone-900 text-white border-stone-900 dark:bg-stone-100 dark:text-stone-900' : 'border-stone-300 dark:border-stone-700'" x-text="h + 'H'"></button>
+              </template>
+            </div>
+            <form @submit.prevent="addBoxFree()" class="flex items-end gap-1 sm:ml-auto">
+              <label class="block"><span class="text-stone-500">Wide</span><input type="number" min="1" max="12" required x-model.number="boxNew.w" class="mt-0.5 block w-14 rounded-md border border-stone-300 dark:border-stone-700 bg-transparent px-2 py-1.5"></label>
+              <span class="pb-2">×</span>
+              <label class="block"><span class="text-stone-500">Deep</span><input type="number" min="1" max="12" required x-model.number="boxNew.d" class="mt-0.5 block w-14 rounded-md border border-stone-300 dark:border-stone-700 bg-transparent px-2 py-1.5"></label>
+              <button class="text-xs px-2.5 py-1 rounded-md border border-stone-300 dark:border-stone-700 hover:border-amber-500 py-1.5">Add in the first free spot</button>
+            </form>
+          </div>
+          <svg class="box-plan mt-3 mx-auto block touch-manipulation select-none cursor-crosshair" :view-box.camel="`-0.03 -0.03 ${(planResult().nx || 1) + 0.06} ${(planResult().ny || 1) + 0.06}`"
+            :style="`aspect-ratio: ${planResult().nx || 1} / ${planResult().ny || 1}; width: min(100%, calc(60vh * ${(planResult().nx || 1) / (planResult().ny || 1)}))`"
+            x-html="boxSvg()" role="img" :aria-label="boxSummary()"
+            @pointerdown="boxDown($event)" @pointermove="boxMove($event)" @pointerup="boxUp($event)" @pointercancel="if (!boxDrag?.tap) boxDrag = null"></svg>
+          <div class="mt-2 text-xs min-h-[1rem]" aria-live="polite" :class="boxHintBad() ? 'text-rose-600 dark:text-rose-400' : 'text-stone-500'" x-text="boxHint()"></div>
+          <div x-show="pickedBox()" class="mt-2 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span class="font-semibold" x-text="pickedBox() ? boxName(pickedBox()) : ''"></span>
+            <span class="font-mono text-xs break-all text-stone-600 dark:text-stone-300" x-text="pickedBox() ? boxPath(pickedBox()) : ''"></span>
+            <button @click="removeBox(boxPick)" class="ml-auto text-xs px-2.5 py-1 rounded-md border border-stone-300 dark:border-stone-700 hover:border-amber-500 bg-white dark:bg-stone-900">Remove box</button>
+          </div>
+          <details x-show="plan.boxes.length" class="box-list mt-2 text-xs">
+            <summary class="cursor-pointer text-stone-500" x-text="'Placed boxes (' + plan.boxes.length + ')'"></summary>
+            <ul class="mt-1 divide-y divide-stone-200 dark:divide-stone-800">
+              <template x-for="(b, i) in plan.boxes" :key="b.x + '.' + b.y">
+                <li class="flex items-center gap-2 py-1">
+                  <button @click="boxPick = boxPick === i ? -1 : i" :aria-pressed="boxPick === i" class="flex-1 text-left hover:text-amber-600" :class="boxPick === i && 'font-semibold'"
+                    x-text="boxName(b) + ', column ' + (b.x + 1) + ', row ' + (b.y + 1)"></button>
+                  <button @click="document.querySelector('.box-list summary').focus(); removeBox(i)" class="text-xs px-2.5 py-1 rounded-md border border-stone-300 dark:border-stone-700 hover:border-amber-500"
+                    :aria-label="'Remove ' + boxName(b) + ', column ' + (b.x + 1) + ', row ' + (b.y + 1)">Remove</button>
+                </li>
+              </template>
+            </ul>
+          </details>
+          <div x-show="badBoxes().length" class="mt-2 rounded-md bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 px-3 py-2 text-xs">
+            <div class="font-medium">These boxes no longer work with this drawer or printer, so they're not in the file list:</div>
+            <template x-for="b in badBoxes()" :key="b.i"><div x-text="boxName(b.box) + ': ' + b.why"></div></template>
+            <button @click="plan.boxes = plan.boxes.filter(b => !boxProblem(b))" class="underline mt-1">Remove them</button>
+          </div>
+          <button x-show="plan.boxes.length" @click="confirm('Remove all boxes from this drawer?') && (plan.boxes = [])" class="mt-2 text-xs text-stone-500 hover:text-rose-600 underline">Remove all boxes</button>
+        </div>
+
         <div class="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 text-sm">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="font-medium"><span x-text="planResult().heights ? '5' : '4'"></span> · Files to print <span class="text-stone-500 font-normal" x-text="'(' + planTotal() + ' pieces)'"></span></div>
+            <div class="font-medium"><span x-text="planResult().heights ? '6' : '5'"></span> · Files to print <span class="text-stone-500 font-normal" x-text="'(' + planTotal() + ' pieces)'"></span></div>
             <div class="flex gap-2">
+              <button @click="addPlanToPrint()" class="text-xs px-2.5 py-1 rounded-md border border-stone-300 dark:border-stone-700 hover:border-amber-500" x-text="added === 'plan' ? 'Added ✓' : 'Add all to print list'"></button>
               <button @click="copy(planListText(), 'plan')" class="text-xs px-2.5 py-1 rounded-md border border-stone-300 dark:border-stone-700 hover:border-amber-500" x-text="copied === 'plan' ? 'Copied ✓' : 'Copy list'"></button>
               <button @click="downloadPlanCsv()" class="text-xs px-2.5 py-1 rounded-md border border-stone-300 dark:border-stone-700 hover:border-amber-500">Download CSV</button>
               <button @click="copy(location.href, 'planlink')" class="text-xs px-2.5 py-1 rounded-md border border-stone-300 dark:border-stone-700 hover:border-amber-500" x-text="copied === 'planlink' ? 'Copied ✓' : 'Share link'"></button>
@@ -407,7 +504,7 @@
           <table class="w-full mt-3 text-xs">
             <thead><tr class="text-left text-stone-500"><th class="py-1 w-10">Qty</th><th>File</th><th class="hidden sm:table-cell">Folder</th></tr></thead>
             <tbody class="divide-y divide-stone-200 dark:divide-stone-800">
-              <template x-for="l in planResult().list || []" :key="l.path + l.note">
+              <template x-for="l in planList()" :key="l.path + l.note">
                 <tr class="hover:bg-stone-50 dark:hover:bg-stone-800/60 cursor-pointer" @click="planPick = { label: l.qty + ' ×', path: l.path, note: l.note }">
                   <td class="py-1.5 font-semibold" x-text="l.qty + '×'"></td>
                   <td><span x-text="l.path.split('/').pop()"></span><span x-show="!byPath[l.path]" class="ml-1 text-rose-600" title="Not found in this release">⚠ missing</span>
@@ -418,6 +515,37 @@
             </tbody>
           </table>
         </div>
+      </div>
+    </div>
+
+    <!-- ===== PRINT LIST ===== -->
+    <div x-show="tab === 'print'">
+      <h1 class="text-2xl font-semibold tracking-tight">Print list</h1>
+      <p class="text-stone-500 mt-1 text-sm">The files you want to print, saved in this browser. Add them with <b>Add to print list</b> on any STL file, or take everything from a drawer plan.</p>
+      <div x-show="!printList.length" class="mt-5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 text-sm text-stone-500">Your print list is empty.</div>
+      <div x-show="printList.length" class="mt-5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 text-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="font-medium" x-text="printTotal() + (printTotal() === 1 ? ' piece' : ' pieces') + ' from ' + printList.length + (printList.length === 1 ? ' file' : ' files')"></div>
+          <div class="flex flex-wrap gap-2">
+            <button @click="copy(printText(), 'print')" class="text-xs px-2.5 py-1 rounded-md border border-stone-300 dark:border-stone-700 hover:border-amber-500" x-text="copied === 'print' ? 'Copied ✓' : 'Copy list'"></button>
+            <button @click="downloadCsv(printList, 'modubox-print-list.csv')" class="text-xs px-2.5 py-1 rounded-md border border-stone-300 dark:border-stone-700 hover:border-amber-500">Download CSV</button>
+            <button @click="confirm('Clear the whole print list?') && (printList = [])" class="text-xs px-2.5 py-1 rounded-md border border-stone-300 dark:border-stone-700 hover:border-amber-500">Clear</button>
+          </div>
+        </div>
+        <ul class="mt-3 divide-y divide-stone-200 dark:divide-stone-800">
+          <template x-for="l in printList" :key="l.path + '|' + l.note">
+            <li class="print-row flex items-center gap-3 py-2">
+              <input type="number" min="1" max="9999" step="1" :value="l.qty" @change="setQty(l, $event.target)" :aria-label="'Quantity of ' + l.path.split('/').pop()"
+                class="w-16 rounded-md border border-stone-300 dark:border-stone-700 bg-transparent px-2 py-1">
+              <button @click="selectPath(l.path)" class="min-w-0 flex-1 text-left hover:text-amber-600">
+                <span class="block break-all"><span x-text="l.path.split('/').pop()"></span><span x-show="!byPath[l.path]" class="ml-1 text-rose-600" title="Not found in this release">⚠ missing</span></span>
+                <span x-show="l.note" class="block text-xs text-violet-700 dark:text-violet-300" x-text="l.note"></span>
+                <span class="block text-xs text-stone-500 break-all" x-text="l.path.split('/').slice(0, -1).join('/')"></span>
+              </button>
+              <button @click="printList = printList.filter(x => x !== l)" class="px-2 text-stone-400 hover:text-rose-600" title="Remove" :aria-label="'Remove ' + l.path.split('/').pop()">✕</button>
+            </li>
+          </template>
+        </ul>
       </div>
     </div>
 
@@ -472,6 +600,8 @@
               </template>
               <span class="font-semibold" x-text="sel.name"></span>
             </div>
+            <button x-show="sel.kind === 'stl'" @click="addToPrint([{ path: sel.folder + '/' + sel.name, qty: 1, note: '' }], 'file')"
+              class="mt-2 w-full px-3 py-1.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium" x-text="addLabel()"></button>
             <div class="flex gap-2 mt-2">
               <button @click="copy(fullPath())" class="text-xs px-2.5 py-1 rounded-md border border-stone-300 dark:border-stone-700 hover:border-amber-500" x-text="copied === 'path' ? 'Copied ✓' : 'Copy path'"></button>
               <button @click="copy(sel.name, 'name')" class="text-xs px-2.5 py-1 rounded-md border border-stone-300 dark:border-stone-700 hover:border-amber-500" x-text="copied === 'name' ? 'Copied ✓' : 'Copy file name'"></button>
@@ -535,16 +665,25 @@ const GRID = 55;
 const heightMm = h => 21 + 18 * (h - 1);
 const BOX = '01_Boxes and grids/ModuBOXES/';
 const REPO = 'https://github.com/balexandre/alch-shop-modubox-finder/blob/master/';
-const SITE_VERSION = '1.2.1';   // bump with each site release; matches the CHANGELOG.md heading
+const SITE_VERSION = '1.3.0';   // bump with each site release; matches the CHANGELOG.md heading
 const EMPTY_ITEM = Object.freeze({ name: '', folder: '', kind: '', size: 0, a: {} });
 const EMPTY_DOC = { title: '', description: '', pages: 0, tags: [] };
 const EMPTY_GUIDE = { title: '', summary: '', steps: [], draft: false };
+// Styles that can be placed in Plan a drawer: whole-grid boxes.
+const PLACE_STYLES = [['regular', 'Regular'], ['stack', 'Stackable'], ['split', 'Split']];
+const isQty = q => Number.isInteger(q) && q >= 1 && q <= 9999;
+function readPrintList() {
+  try {
+    const l = JSON.parse(localStorage.getItem('printList') || '[]');
+    return Array.isArray(l) ? l.filter(x => x && typeof x.path === 'string' && isQty(x.qty)).map(x => ({ path: x.path, qty: x.qty, note: String(x.note || '') })) : [];
+  } catch { return []; }
+}
 let ROUTING = false;   // true while applying a URL, so watchers don't write it back
 const MEMO = {}; let TREE = null, TREE_FOR = null, VIEW = null; // kept outside Alpine's reactive state
 
 function app() {
   return {
-    tabs: [{ id: 'find', label: 'Find a box' }, { id: 'plan', label: 'Plan a drawer' }, { id: 'search', label: 'Search' }, { id: 'browse', label: 'Browse' }, { id: 'changes', label: 'Changes' }],
+    tabs: [{ id: 'find', label: 'Find a box' }, { id: 'plan', label: 'Plan a drawer' }, { id: 'search', label: 'Search' }, { id: 'browse', label: 'Browse' }, { id: 'print', label: 'Print list' }, { id: 'changes', label: 'Changes' }],
     tab: 'find', ready: false, loadErr: '', versions: [], version: null, loadedVersion: null, root: '01_ModuBOX - Master set',
     items: [], folders: [], guides: {}, byPath: {},
     q: '', cat: '', kind: '', limit: 100, folderLimit: 300,
@@ -588,11 +727,17 @@ function app() {
     theme: savedTheme(),
     localRoot: (() => { try { return localStorage.getItem('localRoot') || ''; } catch { return ''; } })(),
     editRoot: false,
-    plan: Object.assign({ W: '', D: '', H: '', clear: 1, topClear: 2, printer: 'Bambu Lab|A1', edgeX: 'split', edgeY: 'split', fillCorners: true },
-      (() => { try { return JSON.parse(localStorage.getItem('plan') || '{}'); } catch { return {}; } })()),
+    plan: Object.assign({ W: '', D: '', H: '', clear: 1, topClear: 2, printer: 'Bambu Lab|A1', edgeX: 'split', edgeY: 'split', fillCorners: true, boxes: [] },
+      (() => { try { const p = JSON.parse(localStorage.getItem('plan') || '{}'); return { ...p, boxes: cleanBoxes(p?.boxes) }; } catch { return {}; } })()),
     // (renamed presets are migrated in init)
     customPrinters: (() => { try { return JSON.parse(localStorage.getItem('printers') || '[]'); } catch { return []; } })(),
     planPick: null,
+    planBackup: (() => {
+      try { const b = JSON.parse(localStorage.getItem('planBackup')); return b?.plan ? { linked: b.linked, plan: { ...b.plan, boxes: cleanBoxes(b.plan.boxes) } } : null; } catch { return null; }
+    })(),
+    hoverSize: '', obj: { L: '', W: '', H: '', tip: false },
+    printList: readPrintList(), added: '',
+    boxNew: { s: 'regular', h: 2, w: 2, d: 2 }, boxDrag: null, boxPick: -1, boxMsg: '',
     addPrinter: false, newPrinter: { name: '', x: '', y: '' },
     showNotice: (() => {
       const local = ['localhost', '127.0.0.1', '[::1]', ''].includes(location.hostname) || location.hostname.endsWith('.localhost');
@@ -625,7 +770,9 @@ function app() {
         'Bambu Lab|H2D, single nozzle (one colour)': 'Bambu Lab|H2D, single nozzle', 'Bambu Lab|H2D, both nozzles (multi-colour)': 'Bambu Lab|H2D, both nozzles' };
       if (renamed[this.plan.printer]) this.plan.printer = renamed[this.plan.printer];
       if (!this.bed()) this.plan.printer = 'Bambu Lab|A1';
-      this.$watch('plan', v => { this.planPick = null; try { localStorage.setItem('plan', JSON.stringify(v)); } catch {} });
+      this.$watch('printList', v => { try { localStorage.setItem('printList', JSON.stringify(v)); } catch {} });
+      addEventListener('storage', e => { if (e.key === 'printList') this.printList = readPrintList(); });   // changed in another browser tab
+      this.$watch('plan', v => { this.planPick = null; this.boxPick = -1; this.boxDrag = null; try { localStorage.setItem('plan', JSON.stringify(v)); } catch {} });
       this.$watch('tab', t => t === 'search' && this.$nextTick(() => this.$refs.q.focus()));
       try { this.initViewer(); } catch (e) { console.warn('No 3D preview:', e.message); this.noPreview = true; }   // no WebGL: the rest still works
       this.applyRoute(location.hash);
@@ -640,7 +787,7 @@ function app() {
     },
 
     // ---- URL routing: #<view>[&f=<file>][&q=<search>][&d=<folder>] ----
-    // Plan a drawer adds its inputs: w, dp, h, c, t, ex, ey, fc, p (printer key), and bx/by for a custom printer.
+    // Plan a drawer adds its inputs: w, dp, h, c, t, ex, ey, fc, b (placed boxes), p (printer key), and bx/by for a custom printer.
     // Older links (#f=... / #q=...) still work: the view is inferred.
     clearSelection() {
       this.selected = null;
@@ -660,6 +807,7 @@ function app() {
       if (P.clear !== 1) put('c', +P.clear || 0); if (P.topClear !== 2) put('t', +P.topClear || 0);   // an emptied field counts as 0
       if (P.edgeX !== 'split') put('ex', P.edgeX); if (P.edgeY !== 'split') put('ey', P.edgeY);
       if (!P.fillCorners) put('fc', 0);
+      if (P.boxes.length) put('b', boxesToText(P.boxes));
       put('p', P.printer);
       const b = this.bed(); if (b && b.group === 'My printers') { put('bx', b.x); put('by', b.y); }   // so the link works in other browsers
       return out;
@@ -668,7 +816,7 @@ function app() {
       const num = k => { const v = parseFloat(h.get(k)); return v >= 0 ? v : undefined; };
       const next = { W: num('w') ?? '', D: num('dp') ?? '', H: num('h') ?? '', clear: num('c') ?? 1, topClear: num('t') ?? 2,
         edgeX: ['left', 'right'].includes(h.get('ex')) ? h.get('ex') : 'split',
-        edgeY: ['back', 'front'].includes(h.get('ey')) ? h.get('ey') : 'split', fillCorners: h.get('fc') !== '0' };
+        edgeY: ['back', 'front'].includes(h.get('ey')) ? h.get('ey') : 'split', fillCorners: h.get('fc') !== '0', boxes: boxesFromText(h.get('b') || '') };
       let key = h.get('p') || '';
       const bx = num('bx'), by = num('by');
       // Same printer name but another bed size here: keep both, or the plan would silently use the wrong bed.
@@ -679,7 +827,24 @@ function app() {
         try { localStorage.setItem('printers', JSON.stringify(this.customPrinters)); } catch {}
       }
       if (this.allPrinters().some(p => p.key === key)) next.printer = key;
+      // Don't lose boxes placed by hand: keep the plan that's being replaced. An untouched plan from an earlier link isn't worth keeping.
+      const old = JSON.parse(JSON.stringify(this.plan)), boxes = boxesToText(next.boxes);
+      const untouched = this.planBackup && this.planBackup.linked === JSON.stringify(old);
       Object.assign(this.plan, next);
+      const linked = JSON.stringify(this.plan);
+      if (this.planBackup && JSON.stringify(this.planBackup.plan) === linked) this.setBackup(null);      // back on your own plan
+      else if (untouched) this.setBackup({ plan: this.planBackup.plan, linked });
+      else if (old.boxes.length && boxesToText(old.boxes) !== boxes) this.setBackup({ plan: old, linked });
+    },
+    setBackup(b) {
+      this.planBackup = b;
+      try { b ? localStorage.setItem('planBackup', JSON.stringify(b)) : localStorage.removeItem('planBackup'); } catch {}
+    },
+    restorePlan() {
+      const p = JSON.parse(JSON.stringify(this.planBackup.plan));
+      if (!this.allPrinters().some(x => x.key === p.printer)) p.printer = 'Bambu Lab|A1';
+      Object.assign(this.plan, p);
+      this.setBackup(null);
     },
     updateUrl(push) {
       if (ROUTING) return;
@@ -781,13 +946,26 @@ function app() {
       const text = this.finder.style === 'edge' ? `${w} grid long, ${d} mm gap` : `${w} by ${d}, ${Math.round(w * GRID)} by ${Math.round(d * GRID)} mm`;
       return this.matrix().map[w + 'x' + d] ? text : text + ', not in this release';
     },
+    // The size of a grid cell in words, e.g. "4 × 6 = 220 × 330 mm · 2H = 39 mm tall".
+    sizeText(w, d) {
+      if (this.finder.style === 'edge') return `${w} grid + ${d} mm = ${w * GRID} × ${d} mm`;
+      const mm = `${w} × ${d} = ${w * GRID} × ${d * GRID} mm`;
+      return this.currentStyle().heights ? `${mm} · ${this.finder.h}H = ${heightMm(this.finder.h)} mm tall` : mm;
+    },
+    // The line above the grid: the hovered size, otherwise the selected one.
+    sizeLine() {
+      if (this.hoverSize) return this.hoverSize;
+      const [ax, ay] = this.axes(), a = this.selected?.a;
+      return a && this.matrix().map[a[ax] + 'x' + a[ay]] === this.selected ? this.sizeText(a[ax], a[ay]) : 'Hover a size to see it in mm';
+    },
     // Tint the cells left of and above the hovered (or focused) one, and its W and D numbers.
     // Plain DOM on purpose: the Edgegrid matrix has 540 cells, too many to re-evaluate on every mouse move.
     crossCells(ev) {
       const grid = this.$root.querySelector('.size-grid');
       for (const el of grid.querySelectorAll('.cross')) el.classList.remove('cross');
-      const cell = ev?.target.closest('.cell:not(:disabled)'); if (!cell) return;
+      const cell = ev?.target.closest('.cell:not(:disabled)'); if (!cell) { this.hoverSize = ''; return; }
       const W = +cell.dataset.w, D = +cell.dataset.d;
+      this.hoverSize = this.sizeText(W, D);
       for (const el of grid.querySelectorAll('[data-w], [data-d]')) {
         const w = el.dataset.w == null ? null : +el.dataset.w, d = el.dataset.d == null ? null : +el.dataset.d;
         const hit = w == null ? d === D : d == null ? w === W : (w === W && d < D) || (d === D && w < W);
@@ -922,8 +1100,8 @@ function app() {
       if (this.plan.printer === 'My printers|' + p.name) this.plan.printer = 'Bambu Lab|A1';
     },
     planResult() {
-      const b = this.bed();
-      return this.memo('plan', [this.plan, b && [b.x, b.y]], () => planDrawer({ ...this.plan, bedX: b?.x, bedY: b?.y }));
+      const b = this.bed(), { boxes, ...plan } = this.plan;      // the placed boxes don't change the grid
+      return this.memo('plan', [plan, b && [b.x, b.y]], () => planDrawer({ ...plan, bedX: b?.x, bedY: b?.y }));
     },
     // Largest base grid tile for the bed. Depends only on the bed, so it works before a drawer size is entered.
     bedCellsText() {
@@ -971,17 +1149,21 @@ function app() {
         this.planPick = { label: `Corner filler (${c.side}, ${c.w} × ${c.d} mm)`, path: f ? f.path : '', note: f ? `Cut a ${c.d} mm long piece from it (this piece gives ${f.cuts.map(x => x + ' mm').join(' + ')}).` : '' }; }
     },
     planPickPath() { return this.planPick ? this.localPath(this.planPick.path) : ''; },
-    planTotal() { return (this.planResult().list || []).reduce((s, l) => s + l.qty, 0); },
+    planTotal() { return this.planList().reduce((s, l) => s + l.qty, 0); },
     planListText() {
       const r = this.planResult();
-      return [`ModuBOX drawer plan: ${r.W} × ${r.D} mm (${this.planSummary()})`, ...(r.list || []).map(l => `${l.qty} × ${this.root}/${l.path}${l.note ? '  (' + l.note + ')' : ''}`)].join('\n');
+      return [`ModuBOX drawer plan: ${r.W} × ${r.D} mm (${this.planSummary()})`, ...this.planList().map(l => `${l.qty} × ${this.root}/${l.path}${l.note ? '  (' + l.note + ')' : ''}`)].join('\n');
     },
     downloadPlanCsv() {
-      const rows = [['qty', 'file', 'folder', 'note'], ...(this.planResult().list || []).map(l => [l.qty, l.path.split('/').pop(), l.path.split('/').slice(0, -1).join('/'), l.note || ''])];
+      this.downloadCsv(this.planList(), `modubox-drawer-${this.planResult().W}x${this.planResult().D}.csv`);
+    },
+    downloadCsv(list, name) {
+      const rows = [['qty', 'file', 'folder', 'note'], ...list.map(l => [l.qty, l.path.split('/').pop(), l.path.split('/').slice(0, -1).join('/'), l.note || ''])];
+      // The \ufeff mark tells Excel it's UTF-8: many file names have a Ø.
       const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-      a.download = `modubox-drawer-${this.planResult().W}x${this.planResult().D}.csv`; a.click();
+      a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = name; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     },
     bambuTip() {
@@ -989,6 +1171,182 @@ function app() {
       const f = `01_Boxes and grids/01_Print files/Base grids_${b.bambu}.3mf`;
       return this.byPath[f] ? `<b>Bambu tip:</b> <span class="font-mono">${f}</span> is a ready-made project with base grids for your ${b.name}.` : '';
     },
+    // ---- boxes placed in the drawer (geometry in js/planner.js) ----
+    PLACE_STYLES,
+    // Every placeable box file, by style|height|WxD. Files may exist only as DxW: then the box is turned.
+    boxFiles() {
+      return this.memo('bx', [this.version], () => {
+        const map = {};
+        for (const [id] of PLACE_STYLES) {
+          const prefix = this.styles.find(s => s.id === id).prefix;
+          for (const i of this.items) if (i.kind === 'stl' && i.a.w && i.a.d && i.folder.startsWith(prefix)) map[`${id}|${i.a.h}|${i.a.w}x${i.a.d}`] = i;
+        }
+        return map;
+      });
+    },
+    boxPath(b) {
+      const m = this.boxFiles(), i = m[`${b.s}|${b.h}|${b.w}x${b.d}`] || m[`${b.s}|${b.h}|${b.d}x${b.w}`];
+      return i ? i.folder + '/' + i.name : '';
+    },
+    boxName(b) { return `${PLACE_STYLES.find(s => s[0] === b.s)[1]} ${b.w}×${b.d} ${b.h}H`; },
+    boxHeights() { return [1, 2, 3, 4, 5, 6].filter(h => this.boxFiles()[`${this.boxNew.s}|${h}|2x2`]); },
+    fixBoxHeight() { const hs = this.boxHeights(); if (hs.length && !hs.includes(this.boxNew.h)) this.boxNew.h = hs[0]; },
+    // Why a box can't be used here, or ''. Overlaps are checked when it's placed.
+    boxProblem(b) {
+      const r = this.planResult(), bed = this.bed(); if (r.error) return '';
+      if (b.x + b.w > r.nx || b.y + b.d > r.ny) return 'outside the grid';
+      if (!this.boxPath(b)) return `there is no ${b.w}×${b.d} file in this style and height`;
+      if (!fitsBed(b, bed.x, bed.y)) return `too big for your print bed (${bed.x} × ${bed.y} mm)`;
+      if (r.heights && heightMm(b.h) > r.heights.avail) return `too tall for the drawer (${heightMm(b.h)} mm, room for ${Math.max(0, r.heights.avail)} mm)`;
+      return '';
+    },
+    badBoxes() { return this.plan.boxes.map((box, i) => ({ box, i, why: this.boxProblem(box) })).filter(b => b.why); },
+    whyNot(b) { return this.boxProblem(b) || (this.plan.boxes.some(o => overlaps(o, b)) ? 'it overlaps another box' : ''); },
+    pickedBox() { return this.plan.boxes[this.boxPick] || null; },
+    boxSummary() {
+      const r = this.planResult(); if (r.error) return '';
+      const ok = this.plan.boxes.filter(b => !this.boxProblem(b));
+      return `${ok.length} ${ok.length === 1 ? 'box' : 'boxes'}, ${ok.reduce((s, b) => s + b.w * b.d, 0)} of ${r.nx * r.ny} cells used`;
+    },
+    // The box being drawn, from the cell where the drag started to the one under the pointer.
+    ghostBox() {
+      const g = this.boxDrag; if (!g) return null;
+      return { s: this.boxNew.s, h: this.boxNew.h, x: Math.min(g.x0, g.x1), y: Math.min(g.y0, g.y1), w: Math.abs(g.x1 - g.x0) + 1, d: Math.abs(g.y1 - g.y0) + 1 };
+    },
+    boxHint() {
+      const g = this.ghostBox(); if (!g) return this.boxMsg;
+      if (this.boxDrag.tap) return 'Now tap the opposite corner.';
+      const why = this.whyNot(g);
+      return `${this.boxName(g)} = ${g.w * GRID} × ${g.d * GRID} mm${why ? ': ' + why : ''}`;
+    },
+    boxHintBad() { const g = this.ghostBox(); return g ? !this.boxDrag.tap && !!this.whyNot(g) : !!this.boxMsg; },
+    boxCell(ev) {
+      const svg = ev.currentTarget, r = this.planResult(), p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      const clamp = (v, n) => Math.min(n - 1, Math.max(0, Math.floor(v)));
+      return [clamp(p.x, r.nx), clamp(p.y, r.ny)];
+    },
+    boxDown(ev) {
+      if (ev.button || ev.pointerType !== 'mouse' || (this.boxDrag && !this.boxDrag.tap)) return;      // touch and pen: see boxTap()
+      this.boxMsg = '';
+      const [x, y] = this.boxCell(ev), hit = this.plan.boxes.findIndex(b => overlaps(b, { x, y, w: 1, d: 1 }));
+      if (hit >= 0) { this.boxPick = this.boxPick === hit ? -1 : hit; return; }
+      this.boxPick = -1;
+      this.boxDrag = { id: ev.pointerId, x0: x, y0: y, x1: x, y1: y };
+      ev.currentTarget.setPointerCapture(ev.pointerId);
+    },
+    boxMove(ev) {
+      const g = this.boxDrag; if (!g || g.id !== ev.pointerId) return;
+      const [x, y] = this.boxCell(ev);
+      if (x !== g.x1 || y !== g.y1) { g.x1 = x; g.y1 = y; }
+    },
+    // Touch and pen: tap two opposite corners, so a swipe over the drawing still scrolls the page (it ends in pointercancel).
+    boxTap(ev) {
+      if (!ev.isPrimary) return;
+      const [x, y] = this.boxCell(ev), g = this.boxDrag;
+      if (g?.tap) { const b = { ...this.ghostBox(), x: Math.min(g.x0, x), y: Math.min(g.y0, y), w: Math.abs(x - g.x0) + 1, d: Math.abs(y - g.y0) + 1 }; this.boxDrag = null; this.placeBox(b); return; }
+      this.boxMsg = '';
+      const hit = this.plan.boxes.findIndex(b => overlaps(b, { x, y, w: 1, d: 1 }));
+      if (hit >= 0) { this.boxPick = this.boxPick === hit ? -1 : hit; return; }
+      this.boxPick = -1;
+      this.boxDrag = { tap: true, x0: x, y0: y, x1: x, y1: y };
+    },
+    boxUp(ev) {
+      if (ev.pointerType !== 'mouse') { this.boxTap(ev); return; }
+      if (!this.boxDrag || this.boxDrag.id !== ev.pointerId) return;
+      const b = this.ghostBox(); this.boxDrag = null;
+      this.placeBox(b);
+    },
+    placeBox(b) {
+      const why = this.whyNot(b);
+      this.boxMsg = why ? `${this.boxName(b)} not placed: ${why}` : '';
+      if (!why) this.plan.boxes = [...this.plan.boxes, b];
+    },
+    addBoxFree() {
+      const r = this.planResult(), b = { ...this.boxNew };
+      const [fixed] = cleanBoxes([{ ...b, x: 0, y: 0 }]);
+      if (!fixed) { this.boxMsg = 'Enter whole numbers from 1 to 12.'; return; }
+      const spot = b.w <= r.nx && b.d <= r.ny && this.boxProblem(fixed) ? fixed : freeSpot(this.plan.boxes, fixed, r.nx, r.ny);
+      if (spot) this.placeBox(spot); else this.boxMsg = `No free spot for ${this.boxName(fixed)}.`;
+    },
+    removeBox(i) { this.plan.boxes = this.plan.boxes.filter((_, j) => j !== i); },
+    boxSvg() {
+      const r = this.planResult(); if (r.error) return '';
+      let o = '';
+      for (let y = 0; y < r.ny; y++) for (let x = 0; x < r.nx; x++) o += `<rect x="${x + .03}" y="${y + .03}" width=".94" height=".94" rx=".08" class="fill-amber-100 dark:fill-stone-800"/>`;
+      // Numbers and fixed words only, so this is safe as markup.
+      const box = (p, cls) => {
+        const b = { ...p, w: Math.min(p.w, r.nx - p.x), d: Math.min(p.d, r.ny - p.y) };      // the part inside the grid
+        const fs = Math.min(.34, b.w * .21);
+        return `<g><rect x="${b.x + .05}" y="${b.y + .05}" width="${b.w - .1}" height="${b.d - .1}" rx=".1" stroke-width=".04" class="${cls}"/>`
+          + `<text x="${b.x + b.w / 2}" y="${b.y + b.d / 2 - fs * .55}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" class="fill-stone-950 dark:fill-stone-50">${p.w}×${p.d}</text>`
+          + `<text x="${b.x + b.w / 2}" y="${b.y + b.d / 2 + fs * .55}" text-anchor="middle" dominant-baseline="central" font-size="${fs * .8}" class="fill-stone-700 dark:fill-stone-200">${b.h}H</text></g>`;
+      };
+      const fill = { regular: 'fill-amber-400 dark:fill-amber-700 stroke-amber-900', stack: 'fill-sky-300 dark:fill-sky-700 stroke-sky-900', split: 'fill-violet-300 dark:fill-violet-700 stroke-violet-900' };
+      this.plan.boxes.forEach((b, i) => {
+        if (b.x >= r.nx || b.y >= r.ny) return;      // completely outside; one that's cut off is drawn in red and still takes its cells
+        o += box(b, i === this.boxPick ? 'fill-amber-500 stroke-stone-950 dark:stroke-white' : this.boxProblem(b) ? 'fill-rose-300 dark:fill-rose-800 stroke-rose-900' : fill[b.s]);
+      });
+      const g = this.ghostBox();
+      if (g) o += box(g, this.whyNot(g) ? 'fill-rose-300 dark:fill-rose-800 stroke-rose-700' : 'fill-emerald-300 dark:fill-emerald-700 stroke-emerald-800');
+      return o;
+    },
+    // Base grids, edge strips and corner fillers, then the placed boxes.
+    planList() {
+      const r = this.planResult(); if (r.error) return [];
+      const n = {};
+      for (const b of this.plan.boxes) if (!this.boxProblem(b)) { const p = this.boxPath(b); n[p] = (n[p] || 0) + 1; }
+      return [...r.list, ...Object.entries(n).map(([path, qty]) => ({ path, qty, note: '' })).sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }))];
+    },
+
+    // ---- print list ----
+    tabLabel(t) { return t.id === 'print' && this.printList.length ? `${t.label} (${this.printTotal()})` : t.label; },
+    printTotal() { return this.printList.reduce((s, l) => s + l.qty, 0); },
+    addToPrint(lines, mark) {
+      const next = this.printList.map(l => ({ ...l }));
+      for (const { path, qty, note } of lines) {
+        const l = next.find(x => x.path === path && x.note === note);
+        if (l) l.qty = Math.min(9999, l.qty + qty); else next.push({ path, qty, note });
+      }
+      this.printList = next;
+      this.added = mark; clearTimeout(this._addedT); this._addedT = setTimeout(() => { this.added = ''; }, 1500);
+    },
+    addPlanToPrint() { this.addToPrint(this.planList(), 'plan'); },
+    addLabel() {
+      if (this.added === 'file') return 'Added ✓';
+      const p = this.sel.folder + '/' + this.sel.name, n = this.printList.filter(l => l.path === p).reduce((s, l) => s + l.qty, 0);
+      return n ? `Add to print list (${n} there)` : 'Add to print list';
+    },
+    setQty(l, input) {
+      const q = Math.round(+input.value);
+      if (isQty(q)) l.qty = q;
+      input.value = l.qty;
+    },
+    printText() { return ['ModuBOX print list', ...this.printList.map(l => `${l.qty} × ${this.root}/${l.path}${l.note ? '  (' + l.note + ')' : ''}`)].join('\n'); },
+
+    // ---- find by object size (rules in js/planner.js) ----
+    objReady() { return ['L', 'W', 'H'].every(k => this.obj[k] > 0); },
+    objMsg() {
+      if (!this.objReady()) return 'Enter all three sizes.';
+      return this.objResults().length ? '' : 'No box in this release is big enough.' + (this.obj.tip ? '' : ' It might fit lying on its side.');
+    },
+    objResults() {
+      if (!this.objReady()) return [];
+      return this.memo('obj', [this.version, this.obj], () => {
+        const out = [];
+        for (const id of ['regular', 'half', 'stack', 'stackhalf']) {
+          const s = this.styles.find(x => x.id === id), half = id.includes('half');
+          const boxes = this.items.filter(i => i.kind === 'stl' && i.a.w && i.a.d && i.folder.startsWith(s.prefix) && !(half && Number.isInteger(i.a.w) && Number.isInteger(i.a.d)))
+            .map(i => ({ w: i.a.w, d: i.a.d, h: i.a.h, item: i }));
+          // Half-grid sizes only help when they're smaller than the whole-grid box above them in the list.
+          const whole = half ? out.find(g => g.style === id.replace('half', '') || (id === 'half' && g.style === 'regular'))?.boxes || [] : [];
+          const bigger = (a, b) => a.h >= b.h && ((a.w >= b.w && a.d >= b.d) || (a.w >= b.d && a.d >= b.w));
+          const hits = boxesForObject(this.obj, boxes, id.startsWith('stack')).filter(a => !whole.some(b => bigger(a, b))).slice(0, 3);
+          if (hits.length) out.push({ style: id, label: s.label, boxes: hits });
+        }
+        return out;
+      });
+    },
+    showBox(style, r) { this.finder.style = style; this.finder.h = r.h; this.select(r.item); },
     selectPath(p) { if (this.byPath[p]) this.select(this.byPath[p]); },
     // A small red heart floats up from the click and fades. The link still opens as normal.
     love(ev) {

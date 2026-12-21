@@ -23,8 +23,9 @@ To use the files, you need your own copy of the Master set. Please buy it from A
 
 ## What it does
 
-- **Find a box:** pick a style (with pictures from top, underneath and cut-away), a height and a footprint to get the exact file path and a simple 3D preview.
-- **Plan a drawer:** enter your drawer size and printer (or add your own) to get base grids split to fit your bed, edge strips, corner fillers to cut in the slicer, which box heights fit, and the full list of files to print (copy or CSV).
+- **Find a box:** pick a style (with pictures from top, underneath and cut-away), a height and a footprint to get the exact file path and a simple 3D preview. Or enter the size of your object to see the smallest boxes it fits in.
+- **Plan a drawer:** enter your drawer size and printer (or add your own) to get base grids split to fit your bed, edge strips, corner fillers to cut in the slicer, which box heights fit, and the full list of files to print (copy or CSV). Drag over the grid to place your boxes too.
+- **Print list:** collect files from anywhere on the site with quantities, then copy the list or download it as CSV.
 - **Search:** try `stack 2x3 4h`, `mt3 ø55`, `edgegrid 5 grid 25mm`, or `wood case 9mm`.
 - **Browse:** the folder tree, with short how-to notes and PDF descriptions.
 - **Label generator:** each box shows the settings to use in Alexander's https://label.alch.shop.

@@ -18,7 +18,7 @@ where it is* inside the Master set download. Live: https://balexandre.github.io/
 
 ## Layout
 - `index.html`: the whole site (Tailwind CDN, Alpine.js 3.14, three.js r128) and its main script.
-  Tabs: Find a box, Plan a drawer, Search, Browse, Changes. The detail panel (3D preview, path, details, label
+  Tabs: Find a box, Plan a drawer, Search, Browse, Print list, Changes. The detail panel (3D preview, path, details, label
   hint, how-to) is on the right and hidden on Plan a drawer. The footer is at the bottom of every page.
 - `js/planner.js`: pure drawer-planner logic (`planDrawer`, `PRINTERS` bed presets, `PLAN` constants). It has no DOM, so Node can test it.
 - `data/versions.json` + `data/versions/<date>.json`: the index per Master set release (newest first).
@@ -51,12 +51,20 @@ where it is* inside the Master set download. Live: https://balexandre.github.io/
   an optional corner filler is cut from `Edgegrid_1 Grid + <side gap>mm` (55 mm long). Corner lengths are packed first-fit (1 mm kerf),
   so one piece usually covers both corners on a side. Height advice is deliberately conservative (ignores nesting).
   The drawing is an SVG built with `x-html`. Every piece has an invisible wider outline for clicking, and the clicked piece shows inline.
+- **Placed boxes:** `plan.boxes`, in grid cells from the back-left corner, whole-grid styles only (`PLACE_STYLES`; keep it in step with
+  `PLACED_STYLES` in planner.js). Link parameter `b`. A box with a `boxProblem()` can't be placed; if the drawer or printer changes
+  later it stays in the plan, is flagged, and is left out of `planList()`. A missing WxD file is replaced by DxW (box turned).
+  Mouse: drag. Touch and pen: tap two corners (`boxTap()`), so swipes still scroll. When a link replaces a plan with boxes, the old plan
+  goes to `planBackup` until the user restores or drops it.
+- **Object size:** `insideSize()` in planner.js holds rounded-down inside sizes. The rule was checked against every open-box STL of the
+  2026-05-26 set (walls, ribs, corners, stacking lip above a 6.2 mm floor). Measure again when a new release changes the boxes.
+- **Print list:** `printList` = `{ path, qty, note }`; the same path + note adds up.
 - **Label generator:** https://label.alch.shop (types Regular / Stackable / ALEX, width in grid units) has no URL
   parameters, so `labelHint()` tells the user what to pick. Assumption still to verify: label width = W in WxD.
 - **Public-site notice:** "index, not a download" banner with "I understand". Hidden on localhost.
 - **Hearts:** `love()` on "Buy the files" and the footer alch.shop link. Hearts float down when the button is near the top. Disabled with reduced motion.
 - **`.md` links** point to the GitHub blob view (`REPO` constant), because Pages serves Markdown as raw text.
-- **Saved in the browser (localStorage):** `theme`, `localRoot` (Copy path prefix), `plan`, `printers` (custom), `ackIndex`.
+- **Saved in the browser (localStorage):** `theme`, `localRoot` (Copy path prefix), `plan`, `printers` (custom), `printList`, `planBackup`, `ackIndex`.
   Renamed printer presets are migrated in `init()` (see `renamed`).
 
 ## URL routing

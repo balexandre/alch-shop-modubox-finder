@@ -3,6 +3,16 @@
 Each entry is a site version. Entries that come with a Master set release also list the index changes;
 the full per-file diff is in `changes/<date>.md`. The site version is `SITE_VERSION` in `index.html` (shown in the footer).
 
+## 1.3.0 · 2026-12-21 (site only)
+
+- Find a box: a line above the footprint grid shows the hovered size in mm, such as "4 × 6 = 220 × 330 mm · 2H = 39 mm tall", or the selected size when you're not hovering.
+- Find a box: enter the length, width and height of your object to see the smallest boxes it fits in.
+- Print list: a new tab that collects the files you want to print, with quantities, Copy list and Download CSV. It's saved in your browser.
+- Plan a drawer: drag over the grid to place Regular, Stackable or Split boxes. They're included in the file list and in the shared link, and the site warns when a box is too tall for the drawer or too big for your print bed.
+- Plan a drawer: if a shared link replaces a plan with boxes, your own plan is kept and you can restore it.
+- On phones and tablets the tabs have their own row, so the header no longer runs off the screen.
+- CSV files open in Excel with the right characters, such as Ø.
+
 ## 1.2.1 · 2026-12-21 (site only)
 
 - If the file index can't be downloaded, the page says so and offers **Try again** instead of showing "Loading index…" forever.

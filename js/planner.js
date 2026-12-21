@@ -129,4 +129,64 @@ function planDrawer({ W, D, H = 0, clear = 1, topClear = 2, bedX, bedY, edgeX = 
     slackY: +(D - clear - ny * G - back - front).toFixed(1), tiles, edges, corners, fillers, heights, list, cellsPerTile: [Lbig, Lsmall] };
 }
 
-if (typeof module !== 'undefined') module.exports = { planDrawer, splitCells, PRINTERS, PLAN };
+// ---- Boxes placed in the drawer ----
+// A placed box is { s: style id, h: height 1-6, x, y: cell of its back-left corner, w, d: size in cells }.
+const PLACED_STYLES = ['regular', 'stack', 'split'], MAX_BOXES = 500;
+const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.d && b.y < a.y + a.d;
+
+// Keep only valid boxes that don't overlap an earlier one. For data from links and browser storage.
+function cleanBoxes(list) {
+  const out = [], int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+  for (const b of Array.isArray(list) ? list : []) {
+    if (out.length >= MAX_BOXES) break;
+    if (!b || !PLACED_STYLES.includes(b.s) || !int(b.h, 1, 6) || !int(b.w, 1, 12) || !int(b.d, 1, 12) || !int(b.x, 0, 999) || !int(b.y, 0, 999)) continue;
+    const c = { s: b.s, h: b.h, x: b.x, y: b.y, w: b.w, d: b.d };
+    if (!out.some(o => overlaps(o, c))) out.push(c);
+  }
+  return out;
+}
+
+// Link form: style.height.x.y.w.d, joined with "_".
+const boxesToText = list => list.map(b => [b.s, b.h, b.x, b.y, b.w, b.d].join('.')).join('_');
+const boxesFromText = text => cleanBoxes(text.split('_').filter(t => t.split('.').length === 6).map(t => { const [s, ...n] = t.split('.'); const [h, x, y, w, d] = n.map(v => v === '' ? NaN : +v); return { s, h, x, y, w, d }; }));
+
+// First free place for a box, row by row from the back-left corner. Null when there is none.
+function freeSpot(list, box, nx, ny) {
+  for (let y = 0; y + box.d <= ny; y++) for (let x = 0; x + box.w <= nx; x++) {
+    const c = { ...box, x, y };
+    if (!list.some(o => overlaps(o, c))) return c;
+  }
+  return null;
+}
+
+// A box is 0.2 mm smaller than its cells in both directions.
+function fitsBed(box, bedX, bedY) {
+  const w = box.w * PLAN.GRID - 0.2, d = box.d * PLAN.GRID - 0.2;
+  return (w <= bedX && d <= bedY) || (d <= bedX && w <= bedY);
+}
+
+// ---- Find a box by object size ----
+// Free room inside a box in mm, rounded down. Checked against all 3,588 open boxes of the 2026-05-26 set:
+// nothing above the 6.2 mm floor ridges reaches further in from the outside than `side`. Split boxes have 10 mm floor
+// ridges, so don't use this for them. (Regular and Split 6H 1x5 are saved lying on their side in that set.)
+// Stackable boxes have a lip, and the box above needs the top 3.8 mm.
+function insideSize({ w, d, h, stack = false }) {
+  const small = w < 1 || (w < 2 && w * d <= 1.5);                 // no ribs in the smallest boxes
+  const side = stack ? (h === 1 ? 11.2 : h === 2 || small ? 4.7 : 8) : (h === 1 ? 4.5 : h === 2 ? 2.5 : small ? 3 : 8);
+  const mm = n => n * PLAN.GRID - 0.2 - 2 * side;
+  return [mm(w), mm(d), boxHeight(h) - 6.2 - (stack ? 3.8 : 0)];
+}
+
+// Boxes ({ w, d, h }) an object of L x W x H mm fits in, smallest footprint first. The object may be turned flat, and
+// with `tip` also laid on its side. A box is left out when a smaller one that is no taller also works.
+function boxesForObject({ L, W, H, tip = false }, boxes, stack = false) {
+  const ways = [[L, W, H]]; if (tip) ways.push([L, H, W], [W, H, L]);
+  const fits = r => ways.some(([a, b, c]) => c <= r[2] && ((a <= r[0] && b <= r[1]) || (b <= r[0] && a <= r[1])));
+  const hits = boxes.map(b => ({ ...b, room: insideSize({ ...b, stack }) })).filter(b => fits(b.room))
+    .sort((a, b) => a.w * a.d - b.w * b.d || a.h - b.h || Math.abs(a.w - a.d) - Math.abs(b.w - b.d) || a.w - b.w);
+  const out = [], within = (a, b) => (a.w <= b.w && a.d <= b.d) || (a.d <= b.w && a.w <= b.d);
+  for (const b of hits) if (!out.some(o => o.h <= b.h && within(o, b))) out.push(b);
+  return out;
+}
+
+if (typeof module !== 'undefined') module.exports = { planDrawer, splitCells, PRINTERS, PLAN, overlaps, cleanBoxes, boxesToText, boxesFromText, freeSpot, fitsBed, insideSize, boxesForObject };
