@@ -54,6 +54,8 @@ where it is* inside the Master set download. Live: https://balexandre.github.io/
 - **Placed boxes:** `plan.boxes`, in grid cells from the back-left corner, whole-grid styles only (`PLACE_STYLES`; keep it in step with
   `PLACED_STYLES` in planner.js). Link parameter `b`. A box with a `boxProblem()` can't be placed; if the drawer or printer changes
   later it stays in the plan, is flagged, and is left out of `planList()`. A missing WxD file is replaced by DxW (box turned).
+  Mouse: drag. Touch and pen: tap two corners (`boxTap()`), so swipes still scroll. When a link replaces a plan with boxes, the old plan
+  goes to `planBackup` until the user restores or drops it.
 - **Object size:** `insideSize()` in planner.js holds rounded-down inside sizes. The rule was checked against every open-box STL of the
   2026-05-26 set (walls, ribs, corners, stacking lip above a 6.2 mm floor). Measure again when a new release changes the boxes.
 - **Print list:** `printList` = `{ path, qty, note }`; the same path + note adds up.
@@ -62,7 +64,7 @@ where it is* inside the Master set download. Live: https://balexandre.github.io/
 - **Public-site notice:** "index, not a download" banner with "I understand". Hidden on localhost.
 - **Hearts:** `love()` on "Buy the files" and the footer alch.shop link. Hearts float down when the button is near the top. Disabled with reduced motion.
 - **`.md` links** point to the GitHub blob view (`REPO` constant), because Pages serves Markdown as raw text.
-- **Saved in the browser (localStorage):** `theme`, `localRoot` (Copy path prefix), `plan`, `printers` (custom), `printList`, `ackIndex`.
+- **Saved in the browser (localStorage):** `theme`, `localRoot` (Copy path prefix), `plan`, `printers` (custom), `printList`, `planBackup`, `ackIndex`.
   Renamed printer presets are migrated in `init()` (see `renamed`).
 
 ## URL routing
