@@ -238,7 +238,7 @@
           </div>
         <div class="text-xs font-mono text-stone-500 mb-2 break-all" x-text="root + '/' + folder"></div>
         <ul class="divide-y divide-stone-200 dark:divide-stone-800 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900">
-          <template x-for="it in folderFiles().slice(0, 300)" :key="it.id">
+          <template x-for="it in folderFiles().slice(0, folderLimit)" :key="it.id">
             <li><button @click="select(it)" class="w-full text-left px-4 py-2 hover:bg-stone-50 dark:hover:bg-stone-800/60 flex items-center gap-3 text-sm"
               :class="selected === it && 'bg-amber-50 dark:bg-amber-900/20'">
               <span class="text-[10px] font-mono uppercase w-9 shrink-0 text-center rounded px-1 py-0.5" :class="kindColor(it.kind)" x-text="it.kind"></span>
@@ -247,6 +247,8 @@
               <span class="ml-auto text-xs text-stone-400 shrink-0" x-text="fmtSize(it.size)"></span>
             </button></li>
           </template>
+          <li x-show="folderFiles().length > folderLimit"><button @click="folderLimit += 300" class="w-full px-4 py-3 text-sm text-amber-600 hover:underline"
+            x-text="`Show more (${folderFiles().length - folderLimit} left)`"></button></li>
           <li x-show="!folderFiles().length" class="px-4 py-6 text-sm text-stone-500">This folder has only subfolders. Pick one on the left.</li>
         </ul>
       </div>
@@ -390,7 +392,7 @@
           <table class="w-full mt-3 text-xs">
             <thead><tr class="text-left text-stone-500"><th class="py-1 w-10">Qty</th><th>File</th><th class="hidden sm:table-cell">Folder</th></tr></thead>
             <tbody class="divide-y divide-stone-200 dark:divide-stone-800">
-              <template x-for="l in planResult().list || []" :key="l.path">
+              <template x-for="l in planResult().list || []" :key="l.path + l.note">
                 <tr class="hover:bg-stone-50 dark:hover:bg-stone-800/60 cursor-pointer" @click="planPick = { label: l.qty + ' ×', path: l.path, note: l.note }">
                   <td class="py-1.5 font-semibold" x-text="l.qty + '×'"></td>
                   <td><span x-text="l.path.split('/').pop()"></span><span x-show="!byPath[l.path]" class="ml-1 text-rose-600" title="Not found in this release">⚠ missing</span>
@@ -427,10 +429,10 @@
   <aside class="lg:sticky lg:top-20 self-start" x-show="tab !== 'plan'">
     <div class="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 overflow-hidden">
       <div class="relative bg-gradient-to-b from-stone-100 to-stone-200 dark:from-stone-800 dark:to-stone-900 h-56">
-        <canvas x-ref="cv" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
-        <div x-show="!selected || !selected.a.shape" class="absolute inset-0 flex items-center justify-center text-sm text-stone-500 text-center px-6"
+        <canvas x-ref="cv" class="w-full h-full touch-none cursor-grab active:cursor-grabbing"></canvas>
+        <div x-show="!selected || !selected.a.shape || noPreview" class="absolute inset-0 flex items-center justify-center text-sm text-stone-500 text-center px-6"
           x-text="previewMsg()"></div>
-        <div x-show="selected && selected.a.shape" class="absolute bottom-2 left-3 text-[10px] text-stone-500">Approximate shape from the file name · drag to rotate, drag up to see underneath</div>
+        <div x-show="selected && selected.a.shape && !noPreview" class="absolute bottom-2 left-3 text-[10px] text-stone-500">Approximate shape from the file name · drag to rotate, drag up to see underneath</div>
       </div>
       <div x-show="selected" class="p-4 space-y-3 text-sm">
           <div>
@@ -518,7 +520,7 @@ const GRID = 55;
 const heightMm = h => 21 + 18 * (h - 1);
 const BOX = '01_Boxes and grids/ModuBOXES/';
 const REPO = 'https://github.com/balexandre/alch-shop-modubox-finder/blob/master/';
-const SITE_VERSION = '1.1.0';   // bump with each site release; matches the CHANGELOG.md heading
+const SITE_VERSION = '1.1.1';   // bump with each site release; matches the CHANGELOG.md heading
 const EMPTY_ITEM = Object.freeze({ name: '', folder: '', kind: '', size: 0, a: {} });
 const EMPTY_DOC = { title: '', description: '', pages: 0, tags: [] };
 const EMPTY_GUIDE = { title: '', summary: '', steps: [], draft: false };
@@ -530,9 +532,9 @@ function app() {
     tabs: [{ id: 'find', label: 'Find a box' }, { id: 'plan', label: 'Plan a drawer' }, { id: 'search', label: 'Search' }, { id: 'browse', label: 'Browse' }, { id: 'changes', label: 'Changes' }],
     tab: 'find', ready: false, versions: [], version: null, root: '01_ModuBOX - Master set',
     items: [], folders: [], guides: {}, byPath: {},
-    q: '', cat: '', kind: '', limit: 100,
+    q: '', cat: '', kind: '', limit: 100, folderLimit: 300,
     folder: '01_Boxes and grids', open: { '01_Boxes and grids': true },
-    selected: null, copied: '',
+    selected: null, copied: '', noPreview: false,
     // Pictures in img/styles/<id>{,-under,-section}.png are rendered by tools/render_thumbs.mjs
     styles: [
       { id: 'regular', label: 'Regular', prefix: BOX + 'Regular/', heights: true, sample: '2H, 2×2',
@@ -591,14 +593,15 @@ function app() {
       this.docs = await (await fetch('data/docs.json')).json();
       this.version = this.versions[0].version;
       await this.loadVersion();
-      this.$watch('q', () => { this.limit = 100; });
+      for (const k of ['q', 'cat', 'kind']) this.$watch(k, () => { this.limit = 100; });
+      this.$watch('folder', () => { this.folderLimit = 300; });
       const renamed = { 'Bambu Lab|H2D (both nozzles)': 'Bambu Lab|H2D, single nozzle',          // old, mislabelled preset
         'Bambu Lab|H2D, single nozzle (one colour)': 'Bambu Lab|H2D, single nozzle', 'Bambu Lab|H2D, both nozzles (multi-colour)': 'Bambu Lab|H2D, both nozzles' };
       if (renamed[this.plan.printer]) this.plan.printer = renamed[this.plan.printer];
       if (!this.bed()) this.plan.printer = 'Bambu Lab|A1';
-      this.$watch('plan', v => { try { localStorage.setItem('plan', JSON.stringify(v)); } catch {} });
+      this.$watch('plan', v => { this.planPick = null; try { localStorage.setItem('plan', JSON.stringify(v)); } catch {} });
       this.$watch('tab', t => t === 'search' && this.$nextTick(() => this.$refs.q.focus()));
-      this.initViewer();
+      try { this.initViewer(); } catch (e) { console.warn('No 3D preview:', e.message); this.noPreview = true; }   // no WebGL: the rest still works
       this.applyRoute(location.hash);
       history.replaceState(null, '', this.routeHash());
       // Tab changes add a history entry (Back/Forward move between views); everything else updates the current one.
@@ -615,7 +618,7 @@ function app() {
     // Older links (#f=... / #q=...) still work: the view is inferred.
     clearSelection() {
       this.selected = null;
-      if (VIEW) while (VIEW.group.children.length) VIEW.group.remove(VIEW.group.children[0]);
+      VIEW?.clear();
     },
     routeHash() {
       const parts = [this.tab];
@@ -628,7 +631,7 @@ function app() {
     planParams() {
       const P = this.plan, out = [], put = (k, v) => out.push(k + '=' + encodeURIComponent(v));
       if (P.W) put('w', P.W); if (P.D) put('dp', P.D); if (P.H) put('h', P.H);
-      if (P.clear !== 1) put('c', P.clear); if (P.topClear !== 2) put('t', P.topClear);
+      if (P.clear !== 1) put('c', +P.clear || 0); if (P.topClear !== 2) put('t', +P.topClear || 0);   // an emptied field counts as 0
       if (P.edgeX !== 'split') put('ex', P.edgeX); if (P.edgeY !== 'split') put('ey', P.edgeY);
       if (!P.fillCorners) put('fc', 0);
       put('p', P.printer);
@@ -640,9 +643,13 @@ function app() {
       const next = { W: num('w') ?? '', D: num('dp') ?? '', H: num('h') ?? '', clear: num('c') ?? 1, topClear: num('t') ?? 2,
         edgeX: ['left', 'right'].includes(h.get('ex')) ? h.get('ex') : 'split',
         edgeY: ['back', 'front'].includes(h.get('ey')) ? h.get('ey') : 'split', fillCorners: h.get('fc') !== '0' };
-      const key = h.get('p') || '';
-      if (key.startsWith('My printers|') && !this.allPrinters().some(p => p.key === key) && num('bx') >= 55 && num('by') >= 55) {
-        this.customPrinters = [...this.customPrinters, { name: key.slice(12), x: num('bx'), y: num('by') }];   // shared custom printer
+      let key = h.get('p') || '';
+      const bx = num('bx'), by = num('by');
+      // Same printer name but another bed size here: keep both, or the plan would silently use the wrong bed.
+      const mine = this.customPrinters.find(p => 'My printers|' + p.name === key);
+      if (mine && bx >= 55 && by >= 55 && (mine.x !== bx || mine.y !== by)) key += ` (${bx} × ${by})`;
+      if (key.startsWith('My printers|') && !this.allPrinters().some(p => p.key === key) && bx >= 55 && by >= 55) {
+        this.customPrinters = [...this.customPrinters, { name: key.slice(12), x: bx, y: by }];   // shared custom printer
         try { localStorage.setItem('printers', JSON.stringify(this.customPrinters)); } catch {}
       }
       if (this.allPrinters().some(p => p.key === key)) next.printer = key;
@@ -661,7 +668,7 @@ function app() {
         const ids = this.tabs.map(t => t.id);
         let view = [...h.keys()].find(k => ids.includes(k) && !h.get(k));
         const it = h.get('f') && this.byPath[h.get('f')];
-        if (h.get('d') && this.folders.some(f => f.p === h.get('d'))) this.goFolder(h.get('d'));
+        if (h.get('d') && this.folders.some(f => f.p === h.get('d'))) { this.goFolder(h.get('d')); view ??= 'browse'; }
         if (it) { if (!view || view === 'browse') this.goFolder(it.folder); this.select(it); view ??= 'browse'; }
         else this.clearSelection();
         if (h.has('q')) { this.q = h.get('q') || ''; view ??= 'search'; }
@@ -682,7 +689,7 @@ function app() {
       items.forEach(Object.freeze); ix.folders.forEach(Object.freeze);
       this.items = Object.freeze(items); this.folders = Object.freeze(ix.folders);
       this.byPath = Object.fromEntries(items.map(i => [i.folder + '/' + i.name, i]));
-      this.selected = null; this.ready = true;
+      this.clearSelection(); this.planPick = null; this.ready = true;
     },
     get categories() { return [...new Set(this.items.map(i => i.cat))].sort(); },
 
@@ -738,7 +745,7 @@ function app() {
     },
     results() { return this.memo('r', [this.version, this.q, this.cat, this.kind], () => this._results()); },
     _results() {
-      const toks = this.q.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      const toks = this.q.toLowerCase().replace(/(\d)\s*×\s*(?=\d)/g, '$1x').trim().split(/\s+/).filter(Boolean);
       return this.items.filter(it => {
         if (this.cat && it.cat !== this.cat) return false;
         if (this.kind && it.kind !== this.kind) return false;
@@ -753,7 +760,14 @@ function app() {
             if (it.a.dia !== +m[1]) return false;
           } else if (/^\d+(?:\.\d+)?$/.test(t)) {          // bare number: whole-number match only
             if (!new RegExp(`(^|[^\\d.])${t.replace('.', '\\.')}([^\\d.]|$)`).test(it.hay)) return false;
-          } else if (!it.hay.includes(t.replace(/_/g, ' '))) return false;
+          } else {
+            const s = t.replace(/_/g, ' ');
+            if (/^\d/.test(s)) {                            // "5mm" must not match "25mm"
+              let i = it.hay.indexOf(s);
+              while (i > 0 && /[\d.]/.test(it.hay[i - 1])) i = it.hay.indexOf(s, i + 1);
+              if (i < 0) return false;
+            } else if (!it.hay.includes(s)) return false;
+          }
         }
         return true;
       });
@@ -818,6 +832,7 @@ function app() {
     previewMsg() {
       const k = this.selected?.kind;
       if (!k) return 'Pick a file to see where it is';
+      if (this.noPreview && this.selected.a.shape) return 'The 3D preview needs WebGL, which this browser has turned off.';
       return {
         pdf: 'PDF document. Open it from your copy in any browser or PDF reader.',
         image: 'Image. Open it from your copy in any browser or image viewer.',
@@ -897,7 +912,7 @@ function app() {
       else { const c = r.corners[i]; const f = r.fillers.find(f => f.side === c.side && f.cuts.includes(c.d));
         this.planPick = { label: `Corner filler (${c.side}, ${c.w} × ${c.d} mm)`, path: f ? f.path : '', note: f ? `Cut a ${c.d} mm long piece from it (this piece gives ${f.cuts.map(x => x + ' mm').join(' + ')}).` : '' }; }
     },
-    planPickPath() { return this.planPick ? [this.localRoot.trim() || this.root, this.planPick.path].join('/') : ''; },
+    planPickPath() { return this.planPick ? this.localPath(this.planPick.path) : ''; },
     planTotal() { return (this.planResult().list || []).reduce((s, l) => s + l.qty, 0); },
     planListText() {
       const r = this.planResult();
@@ -955,11 +970,12 @@ function app() {
       const parts = [this.root, ...this.selected.folder.split('/')];
       return parts.map((n, i) => ({ name: n, path: parts.slice(1, i + 1).join('/') }));
     },
-    fullPath() {
+    fullPath() { return this.localPath([this.selected.folder, this.selected.name].join('/')); },
+    // A path inside the Master set as it is on your computer (backslashes when your folder is a Windows path).
+    localPath(rel) {
       const r = this.localRoot.trim();
-      if (!r) return [this.root, this.selected.folder, this.selected.name].join('/');
+      if (!r) return this.root + '/' + rel;
       const win = /^[a-z]:\\|\\/i.test(r);
-      const rel = [this.selected.folder, this.selected.name].join('/');
       return r.replace(/[\\/]+$/, '') + (win ? '\\' + rel.replace(/\//g, '\\') : '/' + rel);
     },
     dims() {
@@ -992,7 +1008,10 @@ function app() {
       return this.items.filter(i => i !== s && i.a.w === s.a.w && i.a.d === s.a.d && i.a.h != null && i.a.h !== s.a.h
         && i.folder.split('/').slice(0, -1).join('/') === fam && i.kind === s.kind).sort((a, b) => a.a.h - b.a.h);
     },
-    copy(text, which = 'path') { navigator.clipboard?.writeText(text); this.copied = which; setTimeout(() => this.copied = '', 1200); },
+    async copy(text, which = 'path') {
+      try { await navigator.clipboard.writeText(text); } catch { prompt('Copy this:', text); return; }   // blocked, or not https
+      this.copied = which; setTimeout(() => { if (this.copied === which) this.copied = ''; }, 1200);
+    },
     fmtSize(b) { return b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB'; },
     kindColor(k) {
       return { stl: 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200', '3mf': 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200',
@@ -1010,24 +1029,29 @@ function app() {
       const sun = new THREE.DirectionalLight(0xffffff, 0.7); sun.position.set(1, 2, 1.5); scene.add(sun);
       const under = new THREE.DirectionalLight(0xffffff, 0.45); under.position.set(-1, -2, -1); scene.add(under);   // so the underside isn't black
       const group = new THREE.Group(); scene.add(group);
-      let rotY = -0.6, rotX = 0.55, drag = null, dist = 300;
+      let rotY = -0.6, rotX = 0.55, drag = null, dist = 300, lastW = 0, lastH = 0;
       cv.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
       cv.addEventListener('pointermove', e => { if (!drag) return; rotY += (e.clientX - drag[0]) * 0.01; rotX = Math.max(-1.2, Math.min(1.45, rotX + (e.clientY - drag[1]) * 0.01)); drag = [e.clientX, e.clientY]; });   // full tilt: drag up to look underneath
-      cv.addEventListener('pointerup', () => drag = null);
+      for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, () => drag = null);
       const loop = () => {
+        requestAnimationFrame(loop);
         const w = cv.clientWidth, h = cv.clientHeight;
-        if (cv.width !== w * devicePixelRatio) { r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+        if (!w || !h) return;                         // hidden (Plan a drawer): nothing to draw
+        if (w !== lastW || h !== lastH || devicePixelRatio !== r.getPixelRatio()) { lastW = w; lastH = h; r.setPixelRatio(devicePixelRatio); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
         if (!drag) rotY += 0.003;
         cam.position.set(dist * Math.cos(rotX) * Math.sin(rotY), dist * Math.sin(rotX), dist * Math.cos(rotX) * Math.cos(rotY));
         cam.lookAt(0, group.userData.cy || 0, 0);
-        r.render(scene, cam); requestAnimationFrame(loop);
+        r.render(scene, cam);
       };
       loop();
-      VIEW = { group, setDist: d => dist = d };
+      // Free the GPU buffers too, or every previewed file leaks a few.
+      const clear = () => { for (const o of [...group.children]) { group.remove(o); o.geometry.dispose(); o.material.dispose(); } };
+      VIEW = { group, clear, setDist: d => dist = d };
     },
     drawPreview(a) {
+      if (!VIEW) return;                              // WebGL not available
       const { group } = VIEW;
-      while (group.children.length) group.remove(group.children[0]);
+      VIEW.clear();
       if (!a.shape) return;
       const W = (a.w ?? 1) * GRID - 0.2, D = (a.d ?? 1) * GRID - 0.2;
       const mat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.6 });

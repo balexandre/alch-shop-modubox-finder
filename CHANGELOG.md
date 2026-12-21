@@ -3,6 +3,16 @@
 Each entry is a site version. Entries that come with a Master set release also list the index changes;
 the full per-file diff is in `changes/<date>.md`. The site version is `SITE_VERSION` in `index.html` (shown in the footer).
 
+## 1.1.1 · 2026-12-21 (site only)
+
+- Browse: folders with more than 300 files were cut off without a word (Edgegrids has 540). There is now a **Show more** button.
+- Search: `5mm` no longer also finds `15mm` and `25mm`, and sizes can be typed with `×` (`2×3`).
+- Plan a drawer: **Copy path** uses backslashes when your Master set folder is a Windows path, like the other copy buttons. The file list no longer breaks when a corner filler and an edge strip use the same file. The picked piece is cleared when the plan changes.
+- Shared plan links: a custom printer with the same name but another bed size is added next to yours instead of using your bed size. An emptied clearance field is kept as 0.
+- 3D preview: the site works without WebGL (links and tabs used to stop working), dragging works on touch screens, and it no longer redraws its canvas every frame on scaled displays or leaks memory per file.
+- Copy buttons only say "Copied" when the copy worked. A `#d=<folder>` link without a view opens Browse.
+- The index builder also recognises `P2S` and `X2D` in file names.
+
 ## 1.1.0 · 2026-12-14 (site only)
 
 - Printer presets: added the Bambu Lab **P3C** (256 × 256 mm) and **H3C** (330 × 320 mm), from Bambu's buying guide. The index builder also recognises `P3C` and `H3C` in file names, ready for when the Master set ships print projects for them.
