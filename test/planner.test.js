@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { planDrawer, splitCells, PRINTERS, PLAN } = require('../js/planner.js');
+const { planDrawer, splitCells, PRINTERS, PLAN, cleanBoxes, boxesToText, boxesFromText, freeSpot, fitsBed, insideSize, boxesForObject } = require('../js/planner.js');
 
 const G = PLAN.GRID;
 const bedOf = name => { const p = PRINTERS.find(q => q.name === name); assert.ok(p, `preset ${name}`); return { bedX: p.x, bedY: p.y }; };
@@ -177,4 +177,40 @@ test('printer presets', () => {
   for (const p of PRINTERS) if (p.bambu) assert.ok(known.includes(p.bambu), `${p.name}: ${p.bambu}`);
   // index.html falls back to this preset when a saved one is gone.
   assert.ok(keys.includes('Bambu Lab|A1'));
+});
+
+test('placed boxes: links, bad data and overlaps', () => {
+  const list = [{ s: 'regular', h: 2, x: 0, y: 0, w: 2, d: 3 }, { s: 'stack', h: 6, x: 2, y: 0, w: 1, d: 1 }];
+  assert.equal(boxesToText(list), 'regular.2.0.0.2.3_stack.6.2.0.1.1');
+  assert.deepEqual(boxesFromText(boxesToText(list)), list);
+  for (const t of ['', 'x', 'regular.2.0.0.2', 'regular.7.0.0.1.1', 'regular.2.-1.0.1.1', 'regular.2.0.0.1.5.1', 'evil.2.0.0.1.1', 'regular.2..0.1.1', 'regular.2.0.0.13.1']) assert.deepEqual(boxesFromText(t), [], t);
+  assert.equal(cleanBoxes([list[0], { ...list[0], x: 1, y: 2 }]).length, 1, 'overlap dropped');
+  for (const v of [undefined, null, {}, 'x', [null, 3]]) assert.deepEqual(cleanBoxes(v), []);
+});
+
+test('first free spot and print bed', () => {
+  const b = (x, y, w, d) => ({ s: 'regular', h: 2, x, y, w, d });
+  assert.deepEqual(freeSpot([], b(0, 0, 2, 2), 3, 3), b(0, 0, 2, 2));
+  assert.deepEqual(freeSpot([b(0, 0, 2, 2)], b(0, 0, 1, 3), 3, 3), b(2, 0, 1, 3));
+  assert.deepEqual(freeSpot([b(0, 0, 2, 2)], b(0, 0, 3, 1), 3, 3), b(0, 2, 3, 1));
+  assert.equal(freeSpot([b(1, 1, 1, 1)], b(0, 0, 2, 2), 3, 3), null);
+  assert.ok(fitsBed(b(0, 0, 4, 4), 220, 220));             // 219.8 mm
+  assert.ok(!fitsBed(b(0, 0, 4, 5), 256, 256));            // 274.8 mm
+  assert.ok(fitsBed(b(0, 0, 4, 5), 325, 220) && fitsBed(b(0, 0, 5, 4), 220, 325));
+});
+
+test('boxes for an object', () => {
+  const r1 = v => v.map(x => +x.toFixed(1));
+  assert.deepEqual(r1(insideSize({ w: 1, d: 1, h: 2 })), [49.8, 49.8, 32.8]);
+  assert.deepEqual(r1(insideSize({ w: 2, d: 3, h: 4 })), [93.8, 148.8, 68.8]);
+  assert.deepEqual(r1(insideSize({ w: 1, d: 1, h: 1, stack: true })), [32.4, 32.4, 11]);
+  const all = []; for (let w = 1; w <= 4; w++) for (let d = 1; d <= 4; d++) for (let h = 1; h <= 6; h++) all.push({ w, d, h });
+  const find = (L, W, H, tip) => boxesForObject({ L, W, H, tip }, all).map(b => `${b.w}x${b.d} ${b.h}H`);
+  assert.deepEqual(find(49, 49, 32), ['1x1 2H']);
+  assert.deepEqual(find(49, 49, 33), ['2x2 3H']);             // ribs take 8 mm a side from 3H up
+  assert.equal(find(100, 40, 30)[0], '1x2 2H');
+  assert.deepEqual(find(40, 100, 30), find(100, 40, 30));    // turned flat
+  assert.deepEqual(find(30, 30, 120), []);                   // too tall to stand
+  assert.equal(find(30, 30, 120, true)[0], '1x3 2H');        // lying down
+  assert.deepEqual(find(300, 300, 10), []);
 });
