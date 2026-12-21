@@ -46,7 +46,7 @@
   @media (prefers-reduced-motion: reduce) { .love-heart { display: none; } }
 </style>
 </head>
-<body class="font-sans text-stone-800 dark:text-stone-200 antialiased min-h-screen flex flex-col" x-data="app()" x-init="init()">
+<body class="font-sans text-stone-800 dark:text-stone-200 antialiased min-h-screen flex flex-col" x-data="app()">   <!-- Alpine calls init() itself; an x-init would run it twice -->
 
 <!-- Header -->
 <header class="sticky top-0 z-20 border-b border-stone-200 dark:border-stone-800 bg-white/90 dark:bg-stone-950/90 backdrop-blur">
@@ -65,7 +65,7 @@
       </template>
     </nav>
     <div class="ml-auto flex items-center gap-2 text-sm">
-      <select x-model="version" @change="loadVersion()" class="rounded-md border border-stone-300 dark:border-stone-700 bg-transparent px-2 py-1">
+      <select x-model="version" @change="changeVersion()" class="rounded-md border border-stone-300 dark:border-stone-700 bg-transparent px-2 py-1">
         <template x-for="v in versions" :key="v.version"><option :value="v.version" x-text="v.label"></option></template>
       </select>
       <a href="https://label.alch.shop" target="_blank" rel="noopener" class="hidden md:inline-flex px-3 py-1.5 rounded-md border border-stone-300 dark:border-stone-700 hover:border-amber-500">Label generator ↗</a>
@@ -99,7 +99,14 @@
   </div>
 </div>
 
-<div class="max-w-7xl mx-auto px-4 py-6" x-show="!ready">Loading index…</div>
+<div class="max-w-7xl mx-auto px-4 py-6" x-show="!ready && !loadErr">Loading index…</div>
+<div x-cloak x-show="loadErr" class="w-full max-w-7xl mx-auto px-4 pt-6" role="alert">
+  <div class="rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/30 p-4 text-sm">
+    <div class="font-semibold">Couldn't load the file index</div>
+    <p class="mt-1" x-text="loadErr"></p>
+    <button x-show="!ready" @click="init()" class="mt-3 px-4 py-2 rounded-md bg-amber-600 hover:bg-amber-700 text-white font-medium">Try again</button>
+  </div>
+</div>
 
 <main class="w-full flex-1 max-w-7xl mx-auto px-4 py-6 grid gap-6 content-start" :class="tab === 'plan' ? '' : 'lg:grid-cols-[1fr_380px]'" x-cloak x-show="ready">
   <section class="min-w-0">
@@ -173,6 +180,7 @@
                   <button :data-w="w" :data-d="d" class="cell rounded text-[9px] leading-none"
                     :disabled="!matrix().map[w+'x'+d]"
                     @click="select(matrix().map[w+'x'+d])"
+                    :aria-label="cellLabel(w, d)" :aria-pressed="!!selected && selected === matrix().map[w+'x'+d]"
                     :title="matrix().map[w+'x'+d] ? matrix().map[w+'x'+d].name : ''"
                     :class="!matrix().map[w+'x'+d] ? 'bg-stone-100 dark:bg-stone-800/50' : (selected && selected === matrix().map[w+'x'+d] ? 'bg-amber-500 text-white ring-2 ring-amber-300' : 'bg-amber-100 hover:bg-amber-300 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-700')"></button>
                 </template>
@@ -527,7 +535,7 @@ const GRID = 55;
 const heightMm = h => 21 + 18 * (h - 1);
 const BOX = '01_Boxes and grids/ModuBOXES/';
 const REPO = 'https://github.com/balexandre/alch-shop-modubox-finder/blob/master/';
-const SITE_VERSION = '1.2.0';   // bump with each site release; matches the CHANGELOG.md heading
+const SITE_VERSION = '1.2.1';   // bump with each site release; matches the CHANGELOG.md heading
 const EMPTY_ITEM = Object.freeze({ name: '', folder: '', kind: '', size: 0, a: {} });
 const EMPTY_DOC = { title: '', description: '', pages: 0, tags: [] };
 const EMPTY_GUIDE = { title: '', summary: '', steps: [], draft: false };
@@ -537,7 +545,7 @@ const MEMO = {}; let TREE = null, TREE_FOR = null, VIEW = null; // kept outside 
 function app() {
   return {
     tabs: [{ id: 'find', label: 'Find a box' }, { id: 'plan', label: 'Plan a drawer' }, { id: 'search', label: 'Search' }, { id: 'browse', label: 'Browse' }, { id: 'changes', label: 'Changes' }],
-    tab: 'find', ready: false, versions: [], version: null, root: '01_ModuBOX - Master set',
+    tab: 'find', ready: false, loadErr: '', versions: [], version: null, loadedVersion: null, root: '01_ModuBOX - Master set',
     items: [], folders: [], guides: {}, byPath: {},
     q: '', cat: '', kind: '', limit: 100, folderLimit: 300,
     folder: '01_Boxes and grids', open: { '01_Boxes and grids': true },
@@ -594,12 +602,23 @@ function app() {
     ackNotice() { this.showNotice = false; try { localStorage.setItem('ackIndex', '1'); } catch {} },
     docs: {},
 
+    async getJson(url) {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+      return r.json();
+    },
+    // Called by Alpine, and again by "Try again". Everything after the index is loaded runs only once.
     async init() {
-      this.versions = await (await fetch('data/versions.json')).json();
-      this.guides = await (await fetch('data/guides.json')).json();
-      this.docs = await (await fetch('data/docs.json')).json();
-      this.version = this.versions[0].version;
-      await this.loadVersion();
+      this.loadErr = '';
+      try {
+        [this.versions, this.guides, this.docs] = await Promise.all(['versions', 'guides', 'docs'].map(n => this.getJson(`data/${n}.json`)));
+        this.version = this.versions[0].version;
+        await this.loadVersion();
+      } catch (e) {
+        console.warn('Index not loaded:', e.message);
+        this.loadErr = 'Check your internet connection and try again.';
+        return;
+      }
       for (const k of ['q', 'cat', 'kind']) this.$watch(k, () => { this.limit = 100; });
       this.$watch('folder', () => { this.folderLimit = 300; });
       const renamed = { 'Bambu Lab|H2D (both nozzles)': 'Bambu Lab|H2D, single nozzle',          // old, mislabelled preset
@@ -683,8 +702,22 @@ function app() {
         this.tab = view || 'find';
       } finally { this.$nextTick(() => { ROUTING = false; }); }
     },
+    // Another release picked in the header. If it can't be loaded, stay on the one that's on screen.
+    async changeVersion() {
+      this.loadErr = '';
+      const wanted = this.version;
+      try { await this.loadVersion(); }
+      catch (e) {
+        console.warn('Release not loaded:', e.message);
+        this.version = this.loadedVersion;
+        this.loadErr = `The ${wanted} release didn't load, so you still see ${this.loadedVersion}.`;
+      }
+    },
     async loadVersion() {
-      const ix = await (await fetch(`data/versions/${this.version}.json`)).json();
+      const version = this.version;
+      const ix = await this.getJson(`data/versions/${version}.json`);
+      if (version !== this.version) return;          // another release was picked meanwhile
+      this.loadedVersion = version;
       let id = 0; const items = [];
       for (const f of ix.folders) for (const x of f.files) {
         const it = { id: id++, folder: f.p, name: x.n, kind: x.k, size: x.s, a: x.a, cat: f.p.split('/')[0] };
@@ -743,6 +776,11 @@ function app() {
       return { map, ws, ds, count: its.length };
     },
     heightMm,
+    // What a screen reader says for a size button (it has no text of its own).
+    cellLabel(w, d) {
+      const text = this.finder.style === 'edge' ? `${w} grid long, ${d} mm gap` : `${w} by ${d}, ${Math.round(w * GRID)} by ${Math.round(d * GRID)} mm`;
+      return this.matrix().map[w + 'x' + d] ? text : text + ', not in this release';
+    },
     // Tint the cells left of and above the hovered (or focused) one, and its W and D numbers.
     // Plain DOM on purpose: the Edgegrid matrix has 540 cells, too many to re-evaluate on every mouse move.
     crossCells(ev) {
