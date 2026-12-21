@@ -28,6 +28,13 @@
   body { background: #fafaf9; }
   html.dark body { background: #0c0a09; }
   .cell { aspect-ratio: 1; }
+  /* Size grid: the way from the hovered cell to its W and D numbers. Between the normal cell and the hover colour. */
+  .size-grid .cell.cross:not(.bg-amber-500) { background: #fdeba6; }
+  .size-grid .cell.cross:disabled { background: #f8f1dc; }
+  .size-grid .axis.cross { color: #92400e; font-weight: 700; }
+  html.dark .size-grid .cell.cross:not(.bg-amber-500) { background: rgb(120 53 15 / .7); }
+  html.dark .size-grid .cell.cross:disabled { background: rgb(120 53 15 / .25); }
+  html.dark .size-grid .axis.cross { color: #fcd34d; }
   /* "Thanks for supporting Alexander" heart, spawned by love() */
   .love-heart { position: fixed; z-index: 60; pointer-events: none; width: 28px; height: 28px; margin: -14px 0 0 -14px;
     animation: love-float 1.1s ease-out forwards; }
@@ -156,14 +163,14 @@
               <span class="text-stone-500 font-normal" x-text="currentStyle().axisHint || '(width × depth, in 55 mm grid units)'"></span></div>
             <div class="text-xs text-stone-500" x-text="matrix().count + ' files'"></div>
           </div>
-          <div class="inline-grid gap-1" :style="`grid-template-columns: 2.5rem repeat(${matrix().ds.length}, minmax(1.9rem,1fr))`">
+          <div class="size-grid inline-grid gap-1" @mouseover="crossCells($event)" @mouseout="crossCells()" @focusin="crossCells($event)" @focusout="crossCells()" :style="`grid-template-columns: 2.5rem repeat(${matrix().ds.length}, minmax(1.9rem,1fr))`">
             <div class="text-[10px] text-stone-400 flex items-end justify-center" x-text="currentStyle().corner || 'W\\D'"></div>
-            <template x-for="d in matrix().ds" :key="'h'+d"><div class="text-[10px] text-stone-500 text-center" x-text="d"></div></template>
+            <template x-for="d in matrix().ds" :key="'h'+d"><div :data-d="d" class="axis text-[10px] text-stone-500 text-center" x-text="d"></div></template>
             <template x-for="w in matrix().ws" :key="'r'+w">
               <div class="contents">
-                <div class="text-[10px] text-stone-500 flex items-center justify-end pr-1" x-text="w"></div>
+                <div :data-w="w" class="axis text-[10px] text-stone-500 flex items-center justify-end pr-1" x-text="w"></div>
                 <template x-for="d in matrix().ds" :key="w+'x'+d">
-                  <button class="cell rounded text-[9px] leading-none"
+                  <button :data-w="w" :data-d="d" class="cell rounded text-[9px] leading-none"
                     :disabled="!matrix().map[w+'x'+d]"
                     @click="select(matrix().map[w+'x'+d])"
                     :title="matrix().map[w+'x'+d] ? matrix().map[w+'x'+d].name : ''"
@@ -520,7 +527,7 @@ const GRID = 55;
 const heightMm = h => 21 + 18 * (h - 1);
 const BOX = '01_Boxes and grids/ModuBOXES/';
 const REPO = 'https://github.com/balexandre/alch-shop-modubox-finder/blob/master/';
-const SITE_VERSION = '1.1.1';   // bump with each site release; matches the CHANGELOG.md heading
+const SITE_VERSION = '1.2.0';   // bump with each site release; matches the CHANGELOG.md heading
 const EMPTY_ITEM = Object.freeze({ name: '', folder: '', kind: '', size: 0, a: {} });
 const EMPTY_DOC = { title: '', description: '', pages: 0, tags: [] };
 const EMPTY_GUIDE = { title: '', summary: '', steps: [], draft: false };
@@ -736,6 +743,19 @@ function app() {
       return { map, ws, ds, count: its.length };
     },
     heightMm,
+    // Tint the cells left of and above the hovered (or focused) one, and its W and D numbers.
+    // Plain DOM on purpose: the Edgegrid matrix has 540 cells, too many to re-evaluate on every mouse move.
+    crossCells(ev) {
+      const grid = this.$root.querySelector('.size-grid');
+      for (const el of grid.querySelectorAll('.cross')) el.classList.remove('cross');
+      const cell = ev?.target.closest('.cell:not(:disabled)'); if (!cell) return;
+      const W = +cell.dataset.w, D = +cell.dataset.d;
+      for (const el of grid.querySelectorAll('[data-w], [data-d]')) {
+        const w = el.dataset.w == null ? null : +el.dataset.w, d = el.dataset.d == null ? null : +el.dataset.d;
+        const hit = w == null ? d === D : d == null ? w === W : (w === W && d < D) || (d === D && w < W);
+        if (hit) el.classList.add('cross');
+      }
+    },
 
     // ---- search ----
     memo(slot, key, fn) {

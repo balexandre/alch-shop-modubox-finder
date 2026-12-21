@@ -3,6 +3,10 @@
 Each entry is a site version. Entries that come with a Master set release also list the index changes;
 the full per-file diff is in `changes/<date>.md`. The site version is `SITE_VERSION` in `index.html` (shown in the footer).
 
+## 1.2.0 · 2026-12-21 (site only)
+
+- Find a box: hovering a size in the footprint grid tints the cells to its left and above it, and highlights its W and D numbers, so you can see which size you're picking. It also works with the keyboard, and on the Edgegrid grid (grid count × gap).
+
 ## 1.1.1 · 2026-12-21 (site only)
 
 - Browse: folders with more than 300 files were cut off without a word (Edgegrids has 540). There is now a **Show more** button.
