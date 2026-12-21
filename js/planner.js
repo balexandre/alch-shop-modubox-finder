@@ -167,10 +167,11 @@ function fitsBed(box, bedX, bedY) {
 
 // ---- Find a box by object size ----
 // Free room inside a box in mm, rounded down. Checked against all 3,588 open boxes of the 2026-05-26 set:
-// nothing above the 6.2 mm floor ridges reaches further in from the outside than `side`.
+// nothing above the 6.2 mm floor ridges reaches further in from the outside than `side`. Split boxes have 10 mm floor
+// ridges, so don't use this for them. (Regular and Split 6H 1x5 are saved lying on their side in that set.)
 // Stackable boxes have a lip, and the box above needs the top 3.8 mm.
 function insideSize({ w, d, h, stack = false }) {
-  const small = w < 1 || w * d <= 1.5;                 // no ribs in the smallest boxes
+  const small = w < 1 || (w < 2 && w * d <= 1.5);                 // no ribs in the smallest boxes
   const side = stack ? (h === 1 ? 11.2 : h === 2 || small ? 4.7 : 8) : (h === 1 ? 4.5 : h === 2 ? 2.5 : small ? 3 : 8);
   const mm = n => n * PLAN.GRID - 0.2 - 2 * side;
   return [mm(w), mm(d), boxHeight(h) - 6.2 - (stack ? 3.8 : 0)];

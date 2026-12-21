@@ -204,6 +204,8 @@ test('boxes for an object', () => {
   assert.deepEqual(r1(insideSize({ w: 1, d: 1, h: 2 })), [49.8, 49.8, 32.8]);
   assert.deepEqual(r1(insideSize({ w: 2, d: 3, h: 4 })), [93.8, 148.8, 68.8]);
   assert.deepEqual(r1(insideSize({ w: 1, d: 1, h: 1, stack: true })), [32.4, 32.4, 11]);
+  assert.deepEqual(r1(insideSize({ w: 3, d: 0.5, h: 3 })), [148.8, 11.3, 50.8]);      // ribs, unlike 0.5 x 3
+  assert.deepEqual(r1(insideSize({ w: 0.5, d: 3, h: 3 })), [21.3, 158.8, 50.8]);
   const all = []; for (let w = 1; w <= 4; w++) for (let d = 1; d <= 4; d++) for (let h = 1; h <= 6; h++) all.push({ w, d, h });
   const find = (L, W, H, tip) => boxesForObject({ L, W, H, tip }, all).map(b => `${b.w}x${b.d} ${b.h}H`);
   assert.deepEqual(find(49, 49, 32), ['1x1 2H']);
